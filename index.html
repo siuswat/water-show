@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>Dancing Water Show — Canal City, Sha Tin, Tung Chung, Tat Tung, Neyagawa &amp; Ogimachi Park</title>
     <meta
       name="description"
@@ -235,6 +238,15 @@
                 title="Hardware Specs &amp; Controls Guide"
               >
                 Guide
+              </button>
+              <button
+                type="button"
+                class="tb-btn"
+                id="refresh-btn"
+                aria-pressed="false"
+                title="Force Reload Latest Version"
+              >
+                ↻
               </button>
             </div>
           </div>
@@ -737,7 +749,7 @@
         <div class="dialog-shell guide-shell">
           <div class="guide-header">
             <div>
-              <p class="eyebrow">HARDWARE &amp; CONTROLS</p>
+              <p class="eyebrow">HARDWARE &amp; CONTROLS · <span id="app-version-tag" class="mono"></span></p>
               <h2 id="guide-title">Canal City 144-Nozzle Specification</h2>
             </div>
             <form method="dialog">

@@ -13,6 +13,7 @@ import { CanalCityEnvironment } from './scene/CanalCityEnvironment';
 import { WaterOpticsPass } from './scene/WaterOpticsPass';
 import { CameraPreset, TimeOfDay, VenueId } from './types/fountain';
 import { ConsoleUI } from './ui/ConsoleUI';
+import { forceFreshReload, getAppVersion, initVersionChecker } from './utils/versionCheck';
 
 const CAMERA_PRESETS_BY_VENUE: Record<
   VenueId,
@@ -394,6 +395,23 @@ function main(): void {
   };
 
   animate();
+
+  // iPad Home Screen / GitHub Pages cache-busting & version auto-update
+  const versionTag = document.getElementById('app-version-tag');
+  if (versionTag) {
+    versionTag.textContent = `v${getAppVersion()}`;
+  }
+  const refreshBtn = document.getElementById('refresh-btn') as HTMLButtonElement | null;
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => forceFreshReload());
+  }
+  initVersionChecker((latest) => {
+    if (refreshBtn) {
+      refreshBtn.textContent = 'Update ↻';
+      refreshBtn.setAttribute('aria-pressed', 'true');
+      refreshBtn.title = `New version v${latest} available — tap to reload`;
+    }
+  });
 }
 
 main();
