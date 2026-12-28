@@ -10,7 +10,7 @@
     <title>Dancing Water Show — Canal City, Sha Tin, Tung Chung, Tat Tung, Neyagawa &amp; Ogimachi Park</title>
     <meta
       name="description"
-      content="Interactive 3D water fountain control and rhythm-director game inspired by Canal City Hakata's Sun Plaza Stage, 144 Dancing Water nozzles including 11 S-wave Wiggle Fans, twin side Circle Crowns, and 35m Side Long Arches, synced to real YouTube music."
+      content="Interactive 3D water fountain control and rhythm-director game inspired by Canal City Hakata's Sun Plaza Stage, 133 Dancing Water nozzles including 3 spinning Turning Fans, 11 S-wave Wiggle Fans, twin side Circle Crowns, and 35m Side Long Arches, synced to real YouTube music."
     />
     <link
       rel="icon"
@@ -35,7 +35,7 @@
             <div class="brand-mark" aria-hidden="true"></div>
             <div class="brand-text">
               <span class="brand-title" id="brand-title">CANAL CITY HAKATA</span>
-              <span class="brand-sub" id="brand-sub">Sun Plaza Stage · 144 Nozzles</span>
+              <span class="brand-sub" id="brand-sub">Sun Plaza Stage · 133 Nozzles</span>
             </div>
 
             <div class="venue-switch" role="group" aria-label="Switch Fountain Venue">
@@ -415,6 +415,14 @@
                     <button type="button" class="pill-btn" data-fan-turn="stagger" aria-pressed="true">Stagger Turn</button>
                     <button type="button" class="pill-btn" data-fan-turn="manual" aria-pressed="false">Manual</button>
                   </div>
+                  <span class="block-label" style="margin-top:6px;display:block;">3 Turning Fans (Key 7)</span>
+                  <div class="pill-row">
+                    <button type="button" class="pill-btn" data-turn-fan="spin" aria-pressed="true">Spin</button>
+                    <button type="button" class="pill-btn" data-turn-fan="mirror" aria-pressed="false">Mirror</button>
+                    <button type="button" class="pill-btn" data-turn-fan="twist" aria-pressed="false">Fast Twist</button>
+                    <button type="button" class="pill-btn" data-turn-fan="sweep" aria-pressed="false">Sweep</button>
+                    <button type="button" class="pill-btn" data-turn-fan="slow" aria-pressed="false">Slow</button>
+                  </div>
                 </div>
 
                 <div class="control-block" data-venue-only="canal-city">
@@ -696,7 +704,7 @@
             <p class="eyebrow" id="welcome-eyebrow">FUKUOKA · SUN PLAZA STAGE</p>
             <h1 id="welcome-title">Canal City 3D Water Show</h1>
             <p class="welcome-lead" id="welcome-lead">
-              Command all <strong>144 Dancing Water nozzles</strong> — Punch Shooters, V-Fan &amp; Peacock Nozzles, <strong>Wiggle Fans</strong>, <strong>twin side Circle Crowns</strong>, White-Ring Straight Matrix, Swing Whips, Bouquet Rings, Super Geyser, Water Screen, and twin-flank <strong>35m Side Long Arches</strong> — synced to <strong>Real YouTube Song Audio</strong> by default (or custom MP3 / Offline Synth).
+              Command all <strong>133 Dancing Water nozzles</strong> — Punch Shooters, V-Fan &amp; Peacock Nozzles, <strong>Wiggle Fans</strong>, <strong>twin side Circle Crowns</strong>, White-Ring Straight Matrix, 2-row Swing Whips, Bouquet Rings, Super Geyser, <strong>3 Turning Fans</strong>, and twin-flank <strong>35m Side Long Arches</strong> — synced to <strong>Real YouTube Song Audio</strong> by default (or custom MP3 / Offline Synth).
             </p>
           </div>
 
@@ -750,7 +758,7 @@
           <div class="guide-header">
             <div>
               <p class="eyebrow">HARDWARE &amp; CONTROLS · <span id="app-version-tag" class="mono"></span></p>
-              <h2 id="guide-title">Canal City 144-Nozzle Specification</h2>
+              <h2 id="guide-title">Canal City 133-Nozzle Specification</h2>
             </div>
             <form method="dialog">
               <button type="submit" value="close" class="btn-ghost" autofocus>Close</button>
@@ -762,7 +770,7 @@
           <div class="guide-shortcuts">
             <h3>Keyboard &amp; Mouse Controls</h3>
             <ul id="guide-shortcuts-list">
-              <li><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> Fire all 10 nozzle banks (1: Punch Shooters, 2: Fan Nozzles, 3: Straight Matrix, 4: Swing Whips, 5: Bouquet Rings, 6: Super Geyser, 7: Water Screen, 8: Side Long Arches, 9: Wiggle Fans, 0: Circle Crown)</li>
+              <li><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> Fire all 10 nozzle banks (1: Punch Shooters, 2: Fan Nozzles, 3: Straight Matrix, 4: Swing Whips, 5: Bouquet Rings, 6: Super Geyser, 7: 3 Turning Fans, 8: Side Long Arches, 9: Wiggle Fans, 0: Circle Crown)</li>
               <li><kbd>Space</kbd> Trigger Synchronized Climax Surge (25m Punch Volley + 35m Side Arches)</li>
               <li><kbd>Q</kbd> / <kbd>E</kbd> Steer Swing Whips left &amp; right in Manual mode</li>
               <li><kbd>V</kbd> Cycle Camera Views · <kbd>H</kbd> Hide / Show Bottom Pad Deck · <kbd>M</kbd> Mute Audio · <kbd>A</kbd> Pre-Show PA Voice · <strong>Music / YouTube</strong> Real track sync, MP3 upload, or Offline Synth</li>

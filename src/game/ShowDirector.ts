@@ -22,6 +22,7 @@ import {
   ShowDefinition,
   ShowResults,
   SwingMode,
+  TurningFanMode,
   VenueId,
   WiggleMode,
   getVenueById,
@@ -487,6 +488,13 @@ export class ShowDirector {
     }
   }
 
+  setTurningFanMode(mode: TurningFanMode): void {
+    this.fountain.setTurningFanMode(mode);
+    if (this.mode === 'sandbox') {
+      this.recordEvent({ kind: 'turningFanMode', strValue: mode });
+    }
+  }
+
   setPunchPattern(pattern: PunchPattern): void {
     this.fountain.setPunchPattern(pattern);
     if (this.mode === 'sandbox') {
@@ -616,6 +624,7 @@ export class ShowDirector {
   private applyCueStyleOverrides(cue: ActiveCueState): void {
     if (cue.fanStyle) this.fountain.setFanStyle(cue.fanStyle);
     if (cue.fanTurnMode) this.fountain.setFanTurnMode(cue.fanTurnMode);
+    if (cue.turningFanMode) this.fountain.setTurningFanMode(cue.turningFanMode);
     if (cue.punchPattern) this.fountain.setPunchPattern(cue.punchPattern);
     if (cue.swingMode) this.fountain.setSwingMode(cue.swingMode);
     if (cue.archMode) this.fountain.setArchMode(cue.archMode);
@@ -722,6 +731,8 @@ export class ShowDirector {
             this.fountain.setFanStyle(evt.strValue as FanStyle);
           } else if (evt.kind === 'fanTurnMode' && evt.strValue) {
             this.fountain.setFanTurnMode(evt.strValue as FanTurnMode);
+          } else if (evt.kind === 'turningFanMode' && evt.strValue) {
+            this.fountain.setTurningFanMode(evt.strValue as TurningFanMode);
           } else if (evt.kind === 'punchPattern' && evt.strValue) {
             this.fountain.setPunchPattern(evt.strValue as PunchPattern);
           } else if (evt.kind === 'swingMode' && evt.strValue) {
@@ -823,6 +834,7 @@ export class ShowDirector {
             }
             if (ch.fanStyle) this.fountain.setFanStyle(ch.fanStyle);
             if (ch.fanTurnMode) this.fountain.setFanTurnMode(ch.fanTurnMode);
+            if (ch.turningFanMode) this.fountain.setTurningFanMode(ch.turningFanMode);
             if (ch.punchPattern) this.fountain.setPunchPattern(ch.punchPattern);
             if (ch.swingMode) this.fountain.setSwingMode(ch.swingMode);
             if (ch.archMode) this.fountain.setArchMode(ch.archMode);

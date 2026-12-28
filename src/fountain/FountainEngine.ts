@@ -13,6 +13,7 @@ import {
   PaletteSpec,
   PunchPattern,
   SwingMode,
+  TurningFanMode,
   VenueId,
   WiggleMode,
 } from '../types/fountain';
@@ -110,6 +111,7 @@ export class FountainEngine {
   private paletteId: PaletteId = 'hakata';
   private fanStyle: FanStyle = 'dual';
   private fanTurnMode: FanTurnMode = 'stagger';
+  private turningFanMode: TurningFanMode = 'spin';
   private punchPattern: PunchPattern = 'volley';
   private swingMode: SwingMode = 'whip';
   private archMode: ArchMode = 'bridge';
@@ -175,9 +177,10 @@ export class FountainEngine {
   private ringMats: THREE.ShaderMaterial[] = [];
   private ringNozzles: NozzleNode[] = [];
 
-  // 7. Water Screen Mist Curtain (rear projection water veil)
-  private mistCurtainMesh!: THREE.Mesh;
-  private mistCurtainMat!: THREE.ShaderMaterial;
+  // 7. 3 Turning Fan Nozzles (staggered center triangle: 2 compact front + 1 taller rear-center)
+  private turningFanNozzles: NozzleNode[] = [];
+  private turningFanMeshes: THREE.Mesh[] = [];
+  private turningFanMats: THREE.ShaderMaterial[] = [];
 
   // 8. Side Long Arches (4 outer left/right cannons shooting 35m arches across the canal)
   private archNozzles: NozzleNode[] = [];
@@ -239,7 +242,7 @@ export class FountainEngine {
     this.buildColumnMeshes();
     this.buildSwingWhipRibbons();
     this.buildBouquetRingRibbons();
-    this.buildWaterScreenCurtain();
+    this.buildTurningFanMeshes();
     this.buildSideArchMeshes();
     this.buildWiggleFanMeshes();
     this.buildCircleHaloMeshes();
@@ -413,25 +416,29 @@ export class FountainEngine {
       this.columnNozzles.push(node);
     }
 
-    // 7. Water Screen (14) — Rear semicircular manifold beneath Grand Hyatt wall
-    for (let i = 0; i < 14; i++) {
-      const frac = i / 13;
-      const ang = THREE.MathUtils.lerp(-0.4, 0.4, frac);
-      const x = Math.sin(ang) * 32;
-      const z = -6.8 + (1 - Math.cos(ang)) * 10.5;
-      this.nozzles.push({
+    // 7. 3 Turning Fans (center-basin staggered triangle matching KaiKaiKitan h9usJkqyYho @ 0:35–0:42)
+    const turningFanPositions: [number, number][] = [
+      [-2.6, 0.35], // Front-left wing
+      [2.6, 0.35],  // Front-right wing
+      [0.0, -2.55], // Rear-center taller twisting ribbon
+    ];
+    for (let i = 0; i < turningFanPositions.length; i++) {
+      const [x, z] = turningFanPositions[i];
+      const node: NozzleNode = {
         id: id++,
         bank: 'screen',
         bankIndex: 6,
         localIndex: i,
-        bankCount: 14,
-        pos: new THREE.Vector3(x, -0.17, z),
+        bankCount: 3,
+        pos: new THREE.Vector3(x, -0.02, z),
         yaw: 0,
         pitch: 0,
         targetYaw: 0,
         targetPitch: 0,
         burstTimer: 0,
-      });
+      };
+      this.nozzles.push(node);
+      this.turningFanNozzles.push(node);
     }
 
     // 8. Side Long Arches (4) — Outer left & right heavy monitor cannons shooting 31m across canal
@@ -1432,64 +1439,141 @@ export class FountainEngine {
     }
   }
 
-  private buildWaterScreenCurtain(): void {
-    const arcRadius = 32;
-    const arcSpan = 0.82;
-    const geo = new THREE.CylinderGeometry(
-      arcRadius,
-      arcRadius,
-      12.5,
-      36,
-      1,
-      true,
-      Math.PI - arcSpan / 2,
-      arcSpan
-    );
-    geo.scale(-1, 1, 1);
+  private buildTurningFanMeshes(): void {
+    // High-subdivision spinning helical fan-wing geometry (v: 0 base -> 1 outer mist crown, u: 0..1 wing span)
+    const segsX = 28;
+    const segsY = 22;
+    const geo = new THREE.BufferGeometry();
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (let iy = 0; iy <= segsY; iy++) {
+      const v = iy / segsY;
+      for (let ix = 0; ix <= segsX; ix++) {
+        const u = ix / segsX;
+        pos.push(u, v, 0);
+        uvs.push(u, v);
+      }
+    }
+    for (let iy = 0; iy < segsY; iy++) {
+      for (let ix = 0; ix < segsX; ix++) {
+        const a = iy * (segsX + 1) + ix;
+        const b = a + 1;
+        const c = a + (segsX + 1);
+        const d = c + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
 
-    this.mistCurtainMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uIntensity: { value: 0 },
-        uColorA: { value: new THREE.Color('#38d4e8') },
-        uColorB: { value: new THREE.Color('#f0ba59') },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uIntensity;
-        uniform vec3 uColorA;
-        uniform vec3 uColorB;
-        varying vec2 vUv;
+    for (let i = 0; i < this.turningFanNozzles.length; i++) {
+      const n = this.turningFanNozzles[i];
+      const isRear = i === 2;
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uIntensity: { value: 0 },
+          uDayFactor: { value: 1.0 },
+          uColor: { value: new THREE.Color(isRear ? '#38e8ff' : '#35e89a') },
+          uSpinAngle: { value: 0 },
+          uTwist: { value: 1.15 },
+          uHeight: { value: isRear ? 5.8 : 3.35 },
+          uWidth: { value: isRear ? 7.4 : 5.4 },
+          uPhase: { value: i * 0.9 },
+          uRefractMap: { value: null as THREE.Texture | null },
+          uHasRefract: { value: 0.0 },
+        },
+        vertexShader: /* glsl */ `
+          uniform float uSpinAngle;
+          uniform float uTwist;
+          uniform float uHeight;
+          uniform float uWidth;
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec4 vClipPos;
+          void main() {
+            vUv = uv;
+            float s = (uv.x - 0.5) * 2.0; // -1..+1 across fan wing
+            float v = uv.y;               // 0 base -> 1 crest
+            // Inverted-umbrella / curved wing profile widening gracefully with slightly drooping outer tips
+            float spread = pow(v, 0.72) * (uWidth * 0.5);
+            float localX = s * spread;
+            float droop = s * s * v * (uHeight * 0.24);
+            float localY = max(0.0, v * uHeight - droop);
+            float cupZ = (s * s - 0.35) * v * 0.32;
 
-        void main() {
-          if (uIntensity <= 0.01) discard;
-          float archMask = 1.0 - pow(max(abs(vUv.x - 0.5) * 2.0, 0.0001), 2.2);
-          float topFade = smoothstep(1.0, 0.25 + (1.0 - uIntensity) * 0.55, vUv.y);
-          float bottomFade = smoothstep(0.0, 0.12, vUv.y);
-          float streaks = 0.72 + 0.28 * sin(vUv.x * 84.0 + sin(vUv.y * 8.0 - uTime * 6.0));
-          float rising = 0.78 + 0.22 * sin(vUv.y * 22.0 - uTime * 9.0 + vUv.x * 12.0);
-          float alpha = archMask * topFade * bottomFade * streaks * rising * uIntensity * 0.36;
-          vec3 col = mix(uColorA, uColorB, vUv.y * 0.75 + 0.15 * sin(vUv.x * 6.28 + uTime));
-          col = mix(col, vec3(0.92, 0.98, 1.0), 0.32);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
+            // Helical Y-axis spin lag: upper water trails behind rotating nozzle creating corkscrew ribbon!
+            float theta = uSpinAngle - v * uTwist;
+            float ct = cos(theta);
+            float st = sin(theta);
+            vec3 rotated = vec3(
+              localX * ct + cupZ * st,
+              localY,
+              -localX * st + cupZ * ct
+            );
+            // Approximate local face normal rotated with ribbon
+            vec3 nLocal = normalize(vec3(0.0, 0.18, 1.0));
+            vec3 nRot = vec3(nLocal.x * ct + nLocal.z * st, nLocal.y, -nLocal.x * st + nLocal.z * ct);
+            vWorldNormal = normalize(mat3(modelMatrix) * nRot);
 
-    this.mistCurtainMesh = new THREE.Mesh(geo, this.mistCurtainMat);
-    this.mistCurtainMesh.position.set(0, 6.0, 25.1);
-    this.group.add(this.mistCurtainMesh);
+            vClipPos = projectionMatrix * modelViewMatrix * vec4(rotated, 1.0);
+            gl_Position = vClipPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform float uIntensity;
+          uniform float uDayFactor;
+          uniform vec3 uColor;
+          uniform float uPhase;
+          uniform sampler2D uRefractMap;
+          uniform float uHasRefract;
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec4 vClipPos;
+          void main() {
+            if (uIntensity <= 0.02) discard;
+            float s = (vUv.x - 0.5) * 2.0;
+            float v = vUv.y;
+            float ribs = 0.72 + 0.28 * sin(s * 38.0 + sin(v * 8.0 - uTime * 14.0 + uPhase));
+            float flow = 0.78 + 0.22 * sin(v * 24.0 - uTime * 20.0 + abs(s) * 6.0);
+            float edgeFade = smoothstep(1.0, 0.78, abs(s));
+            float topFade = smoothstep(1.0, 0.68, v);
+            float baseFade = smoothstep(0.0, 0.05, v);
+            // Dense aerated top crest rim matching curling umbrella edge in h9usJkqyYho
+            float crestFoam = smoothstep(0.58, 0.88, v) * smoothstep(1.0, 0.82, v) * 0.45;
+
+            float ledZone = smoothstep(0.86, 0.06, v) * (1.0 - uDayFactor * 0.62);
+            vec3 foamWhite = vec3(0.92, 0.97, 1.0);
+            vec3 col = mix(foamWhite, uColor, ledZone) * (0.85 + 0.25 * ribs) + vec3(crestFoam * 0.25);
+
+            if (uHasRefract > 0.5 && vClipPos.w > 0.001) {
+              vec2 suv = (vClipPos.xy / vClipPos.w) * 0.5 + 0.5;
+              vec2 disp = normalize(vWorldNormal).xy * 0.024 + vec2((ribs - 0.85) * 0.03, 0.0);
+              vec3 bg = texture2D(uRefractMap, clamp(suv + disp, 0.002, 0.998)).rgb;
+              col = mix(bg * 0.92 + uColor * ledZone * 0.35, col, 0.56 + crestFoam);
+            }
+
+            float alpha = clamp((ribs * flow * edgeFade * topFade * baseFade + crestFoam * edgeFade) * uIntensity * mix(0.8, 0.72, uDayFactor), 0.0, 0.86);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(n.pos.x, 0.04, n.pos.z);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      mesh.renderOrder = 3;
+      this.group.add(mesh);
+      this.turningFanMeshes.push(mesh);
+      this.turningFanMats.push(mat);
+    }
   }
 
   private buildSideArchMeshes(): void {
@@ -2139,6 +2223,14 @@ export class FountainEngine {
     return this.fanTurnMode;
   }
 
+  setTurningFanMode(mode: TurningFanMode): void {
+    this.turningFanMode = mode;
+  }
+
+  getTurningFanMode(): TurningFanMode {
+    return this.turningFanMode;
+  }
+
   private evalFanTurnYaw(index: number, time: number): number {
     if (this.fanTurnMode === 'fixed') return 0;
     if (this.fanTurnMode === 'manual') return this.manualAim * (Math.PI * 0.75);
@@ -2257,12 +2349,6 @@ export class FountainEngine {
     this.tatTungEngine.setDayFactor(dayFactor);
     this.neyagawaEngine.setDayFactor(dayFactor);
     this.ogimachiEngine.setDayFactor(dayFactor);
-    const isDay = dayFactor >= 0.55;
-    const targetBlend = isDay ? THREE.NormalBlending : THREE.AdditiveBlending;
-    if (this.mistCurtainMat.blending !== targetBlend) {
-      this.mistCurtainMat.blending = targetBlend;
-      this.mistCurtainMat.needsUpdate = true;
-    }
   }
 
   setRefractTexture(tex: THREE.Texture): void {
@@ -2271,6 +2357,10 @@ export class FountainEngine {
       m.uniforms.uHasRefract.value = 1.0;
     }
     for (const m of this.columnMats) {
+      m.uniforms.uRefractMap.value = tex;
+      m.uniforms.uHasRefract.value = 1.0;
+    }
+    for (const m of this.turningFanMats) {
       m.uniforms.uRefractMap.value = tex;
       m.uniforms.uHasRefract.value = 1.0;
     }
@@ -3307,12 +3397,79 @@ export class FountainEngine {
       posAttr.needsUpdate = true;
     }
 
-    // --- 7. Update Rear Water Screen Curtain ---
-    const screenP = this.currentPressure[6] * this.masterPressure;
-    this.mistCurtainMat.uniforms.uTime.value = time;
-    this.mistCurtainMat.uniforms.uIntensity.value = Math.min(1.0, screenP * strobeGain);
-    (this.mistCurtainMat.uniforms.uColorA.value as THREE.Color).set(pal.colors[0]);
-    (this.mistCurtainMat.uniforms.uColorB.value as THREE.Color).set(pal.colors[1]);
+    // --- 7. Update 3 Turning Fan Nozzles (Staggered Triangle Spinning Helical Ribbons) ---
+    const turnP = this.currentPressure[6] * this.masterPressure;
+    for (let i = 0; i < this.turningFanNozzles.length; i++) {
+      const n = this.turningFanNozzles[i];
+      const mesh = this.turningFanMeshes[i];
+      const mat = this.turningFanMats[i];
+      const p = Math.max(turnP, n.burstTimer > 0 ? 0.95 : 0);
+      if (p < 0.04) {
+        mesh.visible = false;
+        continue;
+      }
+      mesh.visible = true;
+      const isRear = i === 2;
+      const cs = this.chaseSpeed;
+      let spinAngle = 0;
+      let twist = 1.15;
+
+      if (this.turningFanMode === 'mirror') {
+        const dir = i === 1 ? -1 : 1;
+        spinAngle = dir * time * (isRear ? 0.95 : 1.15) * cs;
+        twist = dir * 1.25;
+      } else if (this.turningFanMode === 'twist') {
+        spinAngle = time * 2.05 * cs + (isRear ? 1.4 : 0);
+        twist = 1.85;
+      } else if (this.turningFanMode === 'sweep') {
+        const phase = isRear ? 1.2 : 0;
+        spinAngle = Math.sin(time * 1.1 * cs + phase) * 1.45;
+        twist = Math.cos(time * 1.1 * cs + phase) * 0.95;
+      } else if (this.turningFanMode === 'slow') {
+        spinAngle = time * 0.52 * cs + (isRear ? 1.0 : 0);
+        twist = 0.65;
+      } else {
+        // 'spin': front pair synced, rear-center staggered (~180° per 3s matching h9usJkqyYho @ 0:35–0:42)
+        spinAngle = time * 1.05 * cs + (isRear ? Math.PI * 0.52 : 0);
+        twist = 1.15;
+      }
+
+      const h = (isRear ? 5.8 : 3.35) * p;
+      const w = (isRear ? 7.4 : 5.4) * p;
+      mat.uniforms.uTime.value = time;
+      mat.uniforms.uIntensity.value = Math.min(1.0, p * strobeGain);
+      mat.uniforms.uDayFactor.value = this.dayFactor;
+      mat.uniforms.uSpinAngle.value = spinAngle;
+      mat.uniforms.uTwist.value = twist;
+      mat.uniforms.uHeight.value = h;
+      mat.uniforms.uWidth.value = w;
+      // Front pair emerald/secondary, rear-center bright cyan/primary (matching h9usJkqyYho)
+      (mat.uniforms.uColor.value as THREE.Color).set(isRear ? pal.colors[0] : pal.colors[1]);
+
+      if (Math.random() < (isRear ? 0.85 : 0.65) * p) {
+        const sOff = (Math.random() - 0.5) * 2.0;
+        const theta = spinAngle - twist * 0.85;
+        const rx = sOff * (w * 0.42);
+        const px = n.pos.x + rx * Math.cos(theta);
+        const pz = n.pos.z - rx * Math.sin(theta);
+        this.tempColor.set(isRear ? pal.colors[0] : pal.colors[1]);
+        if (this.dayFactor > 0.35) this.tempColor.lerp(this.tempColor2.set('#eef9ff'), 0.6);
+        this.spawnParticle(
+          px,
+          h * (0.72 + Math.random() * 0.22),
+          pz,
+          (Math.random() - 0.5) * 1.4,
+          0.6 + Math.random() * 1.1,
+          (Math.random() - 0.5) * 1.4,
+          this.tempColor,
+          0.42 + Math.random() * 0.3,
+          0.48 + Math.random() * 0.26,
+          0.32,
+          false,
+          0.62
+        );
+      }
+    }
 
     // --- 8. Update 4 Outer Side Long Arch Cannons (35m Parabolic Bridges) ---
     const archBaseP = this.currentPressure[7] * this.masterPressure;
@@ -3795,8 +3952,8 @@ export class FountainEngine {
       this.circleHaloMeshes[0].geometry.dispose();
     }
     this.circleHaloMat.dispose();
-    this.mistCurtainMesh.geometry.dispose();
-    this.mistCurtainMat.dispose();
+    if (this.turningFanMeshes[0]) this.turningFanMeshes[0].geometry.dispose();
+    for (const m of this.turningFanMats) m.dispose();
     this.shatinEngine.dispose();
     this.tungChungEngine.dispose();
     this.tatTungEngine.dispose();

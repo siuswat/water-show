@@ -49,6 +49,7 @@ export type ProjectionTheme = 'hakata' | 'cyber' | 'aurora' | 'fireworks' | 'off
 
 export type FanStyle = 'sheet' | 'peacock' | 'dual';
 export type FanTurnMode = 'fixed' | 'spin' | 'sweep' | 'stagger' | 'manual';
+export type TurningFanMode = 'spin' | 'mirror' | 'twist' | 'sweep' | 'slow';
 export type PunchPattern = 'volley' | 'center-pair' | 'sweep-lr' | 'alternate' | 'step';
 export type SwingMode = 'whip' | 'cross' | 'fan' | 'wave' | 'unison' | 'manual';
 export type ArchMode = 'bridge' | 'sweep' | 'left' | 'right' | 'alternate';
@@ -167,15 +168,15 @@ export const FOUNTAIN_BANKS: readonly FountainBankSpec[] = [
   {
     id: 'screen',
     index: 6,
-    name: 'Water Screen',
-    jpName: 'ウォータースクリーン',
-    shortName: 'Water Screen',
-    count: 14,
+    name: '3 Turning Fans',
+    jpName: '回転ファン噴水',
+    shortName: 'Turn Fans',
+    count: 3,
     key: '7',
-    defaultColor: '#d4f6ff',
-    maxHeightMeters: 13,
+    defaultColor: '#38e8ff',
+    maxHeightMeters: 6,
     description:
-      '14 rear semicircular manifold nozzles creating the wide water-curtain projection veil in front of Grand Hyatt Fukuoka.',
+      '3 center-basin spinning helical fan nozzles in a staggered triangle (2 compact front flanking wings + 1 taller rear-center twisting ribbon), matching KaiKaiKitan (h9usJkqyYho @ 0:35–0:42).',
   },
   {
     id: 'arch',
@@ -218,7 +219,7 @@ export const FOUNTAIN_BANKS: readonly FountainBankSpec[] = [
   },
 ] as const;
 
-export const TOTAL_NOZZLES = FOUNTAIN_BANKS.reduce((sum, b) => sum + b.count, 0); // 144
+export const TOTAL_NOZZLES = FOUNTAIN_BANKS.reduce((sum, b) => sum + b.count, 0); // 133
 
 /**
  * Dedicated 8-bank dry-deck nozzle array for Sha Tin New Town Plaza (7/F NTP Sky Garden),
@@ -739,11 +740,11 @@ export const VENUES: readonly VenueSpec[] = [
     name: 'Canal City Hakata',
     shortName: 'Canal City',
     location: 'Fukuoka, Japan',
-    subtitle: 'Sun Plaza Stage · 144 Nozzles',
+    subtitle: 'Sun Plaza Stage · 133 Nozzles',
     eyebrow: 'FUKUOKA · SUN PLAZA STAGE',
     badge: '5 Shows · Aqua Panorama',
     description:
-      'Command all 144 Dancing Water nozzles — Punch Shooters, V-Fan & Peacock Nozzles, Wiggle Fans, twin side Circle Crowns, Straight Matrix, Swing Whips, Bouquet Rings, Super Geyser, Water Screen, and 35m Side Long Arches — synced to Real YouTube Song Audio.',
+      'Command all 133 Dancing Water nozzles — Punch Shooters, V-Fan & Peacock Nozzles, Wiggle Fans, twin side Circle Crowns, Straight Matrix, 2-row Swing Whips, Bouquet Rings, Super Geyser, 3 Turning Fans, and 35m Side Long Arches — synced to Real YouTube Song Audio.',
     defaultShowId: 'new-genesis',
     defaultPalette: 'hakata',
     defaultTimeOfDay: 'day',
@@ -917,6 +918,7 @@ export interface CueEvent {
   label?: string;
   fanStyle?: FanStyle;
   fanTurnMode?: FanTurnMode;
+  turningFanMode?: TurningFanMode;
   punchPattern?: PunchPattern;
   swingMode?: SwingMode;
   archMode?: ArchMode;
@@ -932,6 +934,7 @@ export interface ChoreographyEvent {
   palette?: PaletteId;
   fanStyle?: FanStyle;
   fanTurnMode?: FanTurnMode;
+  turningFanMode?: TurningFanMode;
   punchPattern?: PunchPattern;
   swingMode?: SwingMode;
   archMode?: ArchMode;
@@ -991,6 +994,7 @@ export interface RecordedEvent {
     | 'palette'
     | 'fanStyle'
     | 'fanTurnMode'
+    | 'turningFanMode'
     | 'punchPattern'
     | 'swingMode'
     | 'archMode'

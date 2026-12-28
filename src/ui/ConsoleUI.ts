@@ -25,6 +25,7 @@ import {
   ShowResults,
   SwingMode,
   TimeOfDay,
+  TurningFanMode,
   VenueId,
   VENUES,
   WiggleMode,
@@ -307,7 +308,7 @@ export class ConsoleUI {
     this.padMeterFills = [];
     this.padBankIndices = [];
 
-    const compactCanalNames = ['Punch', 'Fans', 'Matrix', 'Swing', 'Ring', 'Geyser', 'Screen', 'Arches', 'Wiggle', 'Circle'];
+    const compactCanalNames = ['Punch', 'Fans', 'Matrix', 'Swing', 'Ring', 'Geyser', 'Turn Fans', 'Arches', 'Wiggle', 'Circle'];
     for (let i = 0; i < venueBanks.length; i++) {
       const spec = venueBanks[i];
       const pad = document.createElement('button');
@@ -756,6 +757,16 @@ export class ConsoleUI {
         this.director.setFanTurnMode(mode);
         this.syncFanTurnButtons(mode);
         this.announce(`Fan turn mode set to ${btn.textContent?.trim()}`);
+      });
+    });
+
+    // 3 Turning Fans (Key 7) mode pills (Spin, Mirror, Fast Twist, Sweep, Slow)
+    document.querySelectorAll<HTMLButtonElement>('[data-turn-fan]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.turnFan as TurningFanMode;
+        this.director.setTurningFanMode(mode);
+        this.syncTurningFanButtons(mode);
+        this.announce(`3 Turning Fans set to ${btn.textContent?.trim()}`);
       });
     });
 
@@ -1283,6 +1294,7 @@ export class ConsoleUI {
     this.syncPanoramaButtons(this.env.panorama.getTheme());
     this.syncFanButtons(this.fountain.getFanStyle());
     this.syncFanTurnButtons(this.fountain.getFanTurnMode());
+    this.syncTurningFanButtons(this.fountain.getTurningFanMode());
     this.syncPunchButtons(this.fountain.getPunchPattern());
     this.syncArchButtons(this.fountain.getArchMode());
     this.syncWiggleButtons(this.fountain.getWiggleMode());
@@ -1471,6 +1483,12 @@ export class ConsoleUI {
   private syncFanTurnButtons(mode: FanTurnMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-fan-turn]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.fanTurn === mode));
+    });
+  }
+
+  private syncTurningFanButtons(mode: TurningFanMode): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-turn-fan]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.turnFan === mode));
     });
   }
 
