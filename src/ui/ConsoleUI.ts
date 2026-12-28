@@ -11,6 +11,7 @@ import {
   CircleMode,
   COLOR_PALETTES,
   FanStyle,
+  FanTurnMode,
   FormationId,
   GameMode,
   getVenueBanks,
@@ -700,11 +701,11 @@ export class ConsoleUI {
     this.bindSlider(this.sliderAim, (val) => {
       const norm = val / 100;
       this.director.setManualAim(norm);
-      if (this.fountain.getSwingMode() !== 'manual') {
+      if (this.fountain.getFanTurnMode() !== 'manual' && this.fountain.getSwingMode() !== 'manual') {
         this.director.setSwingMode('manual');
         this.syncSwingButtons('manual');
       }
-      const deg = Math.round(norm * 45);
+      const deg = Math.round(norm * (this.fountain.getFanTurnMode() === 'manual' ? 135 : 45));
       document.getElementById('out-aim')!.textContent = `${deg}°`;
       this.sliderAim.setAttribute('aria-valuetext', `${deg} degrees`);
     });
@@ -745,6 +746,16 @@ export class ConsoleUI {
         this.director.setFanStyle(style);
         this.syncFanButtons(style);
         this.announce(`Fan nozzles switched to ${btn.textContent?.trim()}`);
+      });
+    });
+
+    // Fan nozzle Y-axis turning mode pills (Fixed, Spin 360°, Sweep, Stagger Turn, Manual)
+    document.querySelectorAll<HTMLButtonElement>('[data-fan-turn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.fanTurn as FanTurnMode;
+        this.director.setFanTurnMode(mode);
+        this.syncFanTurnButtons(mode);
+        this.announce(`Fan turn mode set to ${btn.textContent?.trim()}`);
       });
     });
 
@@ -1271,6 +1282,7 @@ export class ConsoleUI {
     this.syncPaletteButtons(this.fountain.getPalette().id);
     this.syncPanoramaButtons(this.env.panorama.getTheme());
     this.syncFanButtons(this.fountain.getFanStyle());
+    this.syncFanTurnButtons(this.fountain.getFanTurnMode());
     this.syncPunchButtons(this.fountain.getPunchPattern());
     this.syncArchButtons(this.fountain.getArchMode());
     this.syncWiggleButtons(this.fountain.getWiggleMode());
@@ -1456,6 +1468,12 @@ export class ConsoleUI {
     });
   }
 
+  private syncFanTurnButtons(mode: FanTurnMode): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-fan-turn]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.fanTurn === mode));
+    });
+  }
+
   private syncPunchButtons(pattern: PunchPattern): void {
     document.querySelectorAll<HTMLButtonElement>('[data-punch]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.punch === pattern));
@@ -1520,11 +1538,12 @@ export class ConsoleUI {
   }
 
   update(dt: number): void {
-    // Handle Q / E smooth manual Swing Whip aim steering
+    // Handle Q / E smooth manual Swing Whip / Fan Turn aim steering
     if (this.activeQKey || this.activeEKey) {
       const dir = (this.activeEKey ? 1 : 0) - (this.activeQKey ? 1 : 0);
       if (dir !== 0) {
-        if (this.fountain.getSwingMode() !== 'manual') {
+        const fanManual = this.fountain.getFanTurnMode() === 'manual';
+        if (!fanManual && this.fountain.getSwingMode() !== 'manual') {
           this.director.setSwingMode('manual');
           this.syncSwingButtons('manual');
         }
@@ -1533,7 +1552,7 @@ export class ConsoleUI {
         const pct = Math.round(nextAim * 100);
         this.sliderAim.value = String(pct);
         this.sliderAim.style.setProperty('--control-value', String(pct));
-        document.getElementById('out-aim')!.textContent = `${Math.round(nextAim * 45)}°`;
+        document.getElementById('out-aim')!.textContent = `${Math.round(nextAim * (fanManual ? 135 : 45))}°`;
       }
     }
 

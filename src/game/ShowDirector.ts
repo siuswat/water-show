@@ -10,6 +10,7 @@ import {
   CircleMode,
   CueEvent,
   FanStyle,
+  FanTurnMode,
   FormationId,
   GameMode,
   HitJudgment,
@@ -479,6 +480,13 @@ export class ShowDirector {
     }
   }
 
+  setFanTurnMode(mode: FanTurnMode): void {
+    this.fountain.setFanTurnMode(mode);
+    if (this.mode === 'sandbox') {
+      this.recordEvent({ kind: 'fanTurnMode', strValue: mode });
+    }
+  }
+
   setPunchPattern(pattern: PunchPattern): void {
     this.fountain.setPunchPattern(pattern);
     if (this.mode === 'sandbox') {
@@ -607,6 +615,7 @@ export class ShowDirector {
 
   private applyCueStyleOverrides(cue: ActiveCueState): void {
     if (cue.fanStyle) this.fountain.setFanStyle(cue.fanStyle);
+    if (cue.fanTurnMode) this.fountain.setFanTurnMode(cue.fanTurnMode);
     if (cue.punchPattern) this.fountain.setPunchPattern(cue.punchPattern);
     if (cue.swingMode) this.fountain.setSwingMode(cue.swingMode);
     if (cue.archMode) this.fountain.setArchMode(cue.archMode);
@@ -711,6 +720,8 @@ export class ShowDirector {
             this.fountain.setPalette(evt.strValue as PaletteId);
           } else if (evt.kind === 'fanStyle' && evt.strValue) {
             this.fountain.setFanStyle(evt.strValue as FanStyle);
+          } else if (evt.kind === 'fanTurnMode' && evt.strValue) {
+            this.fountain.setFanTurnMode(evt.strValue as FanTurnMode);
           } else if (evt.kind === 'punchPattern' && evt.strValue) {
             this.fountain.setPunchPattern(evt.strValue as PunchPattern);
           } else if (evt.kind === 'swingMode' && evt.strValue) {
@@ -811,6 +822,7 @@ export class ShowDirector {
               }
             }
             if (ch.fanStyle) this.fountain.setFanStyle(ch.fanStyle);
+            if (ch.fanTurnMode) this.fountain.setFanTurnMode(ch.fanTurnMode);
             if (ch.punchPattern) this.fountain.setPunchPattern(ch.punchPattern);
             if (ch.swingMode) this.fountain.setSwingMode(ch.swingMode);
             if (ch.archMode) this.fountain.setArchMode(ch.archMode);

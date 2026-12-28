@@ -361,7 +361,7 @@
 
                 <div class="slider-row" data-venue-only="canal-city">
                   <div class="slider-head">
-                    <label for="slider-aim">Swing Manual Aim (Q / E)</label>
+                    <label for="slider-aim">Manual Aim / Fan Turn (Q / E)</label>
                     <output for="slider-aim" id="out-aim" class="mono">0°</output>
                   </div>
                   <input type="range" id="slider-aim" min="-100" max="100" step="1" value="0" aria-valuetext="Center 0 degrees" />
@@ -395,6 +395,14 @@
                     <button type="button" class="pill-btn" data-fan="peacock" aria-pressed="false">Peacock</button>
                     <button type="button" class="pill-btn" data-fan="dual" aria-pressed="true">Dual Fan</button>
                   </div>
+                  <span class="block-label" style="margin-top:6px;display:block;">Fan Nozzle Turn (Y-Axis)</span>
+                  <div class="pill-row">
+                    <button type="button" class="pill-btn" data-fan-turn="fixed" aria-pressed="false">Fixed</button>
+                    <button type="button" class="pill-btn" data-fan-turn="spin" aria-pressed="false">Spin 360°</button>
+                    <button type="button" class="pill-btn" data-fan-turn="sweep" aria-pressed="false">Sweep</button>
+                    <button type="button" class="pill-btn" data-fan-turn="stagger" aria-pressed="true">Stagger Turn</button>
+                    <button type="button" class="pill-btn" data-fan-turn="manual" aria-pressed="false">Manual</button>
+                  </div>
                 </div>
 
                 <div class="control-block" data-venue-only="canal-city">
@@ -422,11 +430,13 @@
                     <button type="button" class="pill-btn" data-swing="cross" aria-pressed="false">Cross</button>
                     <button type="button" class="pill-btn" data-swing="fan" aria-pressed="false">Fan</button>
                     <button type="button" class="pill-btn" data-swing="wave" aria-pressed="false">Wave</button>
+                    <button type="button" class="pill-btn" data-swing="unison" aria-pressed="false">Unison</button>
                     <button type="button" class="pill-btn" data-swing="manual" aria-pressed="false">Manual</button>
                     <button type="button" class="pill-btn" data-chase="wave" aria-pressed="true">Wave</button>
                     <button type="button" class="pill-btn" data-chase="ltr" aria-pressed="false">L → R</button>
                     <button type="button" class="pill-btn" data-chase="rtl" aria-pressed="false">R → L</button>
                     <button type="button" class="pill-btn" data-chase="center-out" aria-pressed="false">Center</button>
+                    <button type="button" class="pill-btn" data-chase="flanks" aria-pressed="false">Flanks</button>
                     <button type="button" class="pill-btn" data-chase="all" aria-pressed="false">Sync</button>
                     <button type="button" class="pill-btn" data-chase="alternate" aria-pressed="false">Stagger</button>
                   </div>

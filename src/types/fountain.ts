@@ -48,10 +48,11 @@ export type CameraPreset = 'stage' | 'nozzle' | 'balcony' | 'atrium' | 'auto';
 export type ProjectionTheme = 'hakata' | 'cyber' | 'aurora' | 'fireworks' | 'off';
 
 export type FanStyle = 'sheet' | 'peacock' | 'dual';
+export type FanTurnMode = 'fixed' | 'spin' | 'sweep' | 'stagger' | 'manual';
 export type PunchPattern = 'volley' | 'center-pair' | 'sweep-lr' | 'alternate' | 'step';
-export type SwingMode = 'whip' | 'cross' | 'fan' | 'wave' | 'manual';
+export type SwingMode = 'whip' | 'cross' | 'fan' | 'wave' | 'unison' | 'manual';
 export type ArchMode = 'bridge' | 'sweep' | 'left' | 'right' | 'alternate';
-export type ChaseMode = 'wave' | 'ltr' | 'rtl' | 'center-out' | 'alternate' | 'all';
+export type ChaseMode = 'wave' | 'ltr' | 'rtl' | 'center-out' | 'alternate' | 'flanks' | 'all';
 export type WiggleMode = 'wave' | 'mirror' | 'twist';
 export type CircleMode = 'crown' | 'spin' | 'spiral' | 'bloom';
 export type FormationId = 'finale' | 'fan-punch' | 'side-arch' | 'whip-cross' | 'aquatree' | 'stop';
@@ -915,6 +916,7 @@ export interface CueEvent {
   type: 'tap' | 'hold' | 'climax' | 'sweep';
   label?: string;
   fanStyle?: FanStyle;
+  fanTurnMode?: FanTurnMode;
   punchPattern?: PunchPattern;
   swingMode?: SwingMode;
   archMode?: ArchMode;
@@ -929,6 +931,7 @@ export interface ChoreographyEvent {
   banks: Partial<Record<BankId, number>>;
   palette?: PaletteId;
   fanStyle?: FanStyle;
+  fanTurnMode?: FanTurnMode;
   punchPattern?: PunchPattern;
   swingMode?: SwingMode;
   archMode?: ArchMode;
@@ -987,6 +990,7 @@ export interface RecordedEvent {
     | 'climax'
     | 'palette'
     | 'fanStyle'
+    | 'fanTurnMode'
     | 'punchPattern'
     | 'swingMode'
     | 'archMode'

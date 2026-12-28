@@ -7,6 +7,7 @@ import {
   CircleMode,
   COLOR_PALETTES,
   FanStyle,
+  FanTurnMode,
   FormationId,
   PaletteId,
   PaletteSpec,
@@ -108,6 +109,7 @@ export class FountainEngine {
   // Authentic choreography controls
   private paletteId: PaletteId = 'hakata';
   private fanStyle: FanStyle = 'dual';
+  private fanTurnMode: FanTurnMode = 'stagger';
   private punchPattern: PunchPattern = 'volley';
   private swingMode: SwingMode = 'whip';
   private archMode: ArchMode = 'bridge';
@@ -692,6 +694,7 @@ export class FountainEngine {
       metalness: 0.8,
     });
     this.fanTipMesh = new THREE.InstancedMesh(fanHeadGeo, fanHeadMat, 12);
+    this.fanTipMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < this.fanNozzles.length; i++) {
       const n = this.fanNozzles[i];
       this.dummy.position.set(n.pos.x, 0.08, n.pos.z);
@@ -2122,6 +2125,27 @@ export class FountainEngine {
     return this.fanStyle;
   }
 
+  setFanTurnMode(mode: FanTurnMode): void {
+    this.fanTurnMode = mode;
+  }
+
+  getFanTurnMode(): FanTurnMode {
+    return this.fanTurnMode;
+  }
+
+  private evalFanTurnYaw(index: number, time: number): number {
+    if (this.fanTurnMode === 'fixed') return 0;
+    if (this.fanTurnMode === 'manual') return this.manualAim * (Math.PI * 0.75);
+    if (this.fanTurnMode === 'sweep') {
+      return Math.sin(time * 0.62 * this.chaseSpeed) * (Math.PI * 0.52);
+    }
+    if (this.fanTurnMode === 'spin') {
+      return time * 0.58 * this.chaseSpeed;
+    }
+    // 'stagger': matches jstvLLA7_30 @ 1:05–1:18 where adjacent fans rotate around Y slightly out of phase
+    return time * 0.52 * this.chaseSpeed + index * 0.28;
+  }
+
   setPunchPattern(pattern: PunchPattern): void {
     this.punchPattern = pattern;
     this.shatinEngine.setPunchPattern(pattern);
@@ -2609,25 +2633,30 @@ export class FountainEngine {
     this.pCanRipple[i] = canRipple ? 1 : 0;
   }
 
-  private spawnPeacockFan(nozzle: NozzleNode, pressure: number, colorHex: string): void {
+  private spawnPeacockFan(nozzle: NozzleNode, pressure: number, colorHex: string, yaw = 0): void {
     this.tempColor.set(colorHex);
     if (this.dayFactor > 0.35) {
       this.tempColor2.set('#eef9ff');
       this.tempColor.lerp(this.tempColor2, 0.55);
     }
 
-    // 13 discrete parabolic finger jets splayed across flat front fan plane (1F canopy height)
+    // 13 discrete parabolic finger jets splayed across fan plane, rotated around Y by nozzle yaw
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
     const fingers = 13;
     const speed = (4.2 + pressure * 8.0) * Math.min(1.2, this.masterPressure);
     for (let f = 0; f < fingers; f++) {
       const ang = ((f / (fingers - 1)) - 0.5) * 1.55;
-      const vx = Math.sin(ang) * speed * 0.72;
+      const localVx = Math.sin(ang) * speed * 0.72;
       const vy = Math.cos(ang * 0.75) * speed;
-      const vz = -0.7 + (Math.random() - 0.5) * 0.2;
+      const localVz = -0.7 + (Math.random() - 0.5) * 0.2;
+      const vx = localVx * cosY + localVz * sinY;
+      const vz = -localVx * sinY + localVz * cosY;
+      const localOx = Math.sin(ang) * 0.08;
       this.spawnParticle(
-        nozzle.pos.x + Math.sin(ang) * 0.08,
+        nozzle.pos.x + localOx * cosY,
         0.1,
-        nozzle.pos.z,
+        nozzle.pos.z - localOx * sinY,
         vx,
         vy,
         vz,
@@ -2643,6 +2672,11 @@ export class FountainEngine {
   private getChaseMultiplier(colIdx: number, rowIdx: number, count: number, time: number): number {
     if (this.chaseMode === 'all') return 1.0;
     const norm = colIdx / Math.max(1, count - 1);
+    if (this.chaseMode === 'flanks') {
+      // U-shaped split-flank wall matching jstvLLA7_30 @ 1:35, 1:50 & 2:20
+      const edge = Math.abs(norm - 0.5) * 2;
+      return 0.14 + 0.86 * Math.pow(edge, 1.45);
+    }
     const phase = (time * this.chaseSpeed * 0.82) % 1;
     const rowLag = rowIdx * 0.14;
 
@@ -2830,13 +2864,23 @@ export class FountainEngine {
       }
     }
 
-    // --- 2. Update 12 Front Fan Nozzles (V-Fan Sheets & Peacock Fingers) ---
+    // --- 2. Update 12 Front Fan Nozzles (Y-Axis Rotating V-Fan Sheets & Peacock Fingers) ---
     const fanBaseP = this.currentPressure[1] * this.masterPressure;
+    let fanHeadsMoved = false;
     for (let i = 0; i < this.fanNozzles.length; i++) {
       const n = this.fanNozzles[i];
       const p = Math.max(fanBaseP, n.burstTimer > 0 ? 0.95 : 0);
       const mesh = this.fanSheetMeshes[i];
       const mat = this.fanSheetMats[i];
+      const turnYaw = n.yaw + this.evalFanTurnYaw(i, time);
+
+      // Rotate physical nozzle head hardware around Y axis
+      this.dummy.position.set(n.pos.x, 0.08, n.pos.z);
+      this.dummy.rotation.set(n.pitch, turnYaw, 0);
+      this.dummy.scale.set(1, 1, 1);
+      this.dummy.updateMatrix();
+      this.fanTipMesh.setMatrixAt(i, this.dummy.matrix);
+      fanHeadsMoved = true;
 
       const isPeacock = this.fanStyle === 'peacock' || (this.fanStyle === 'dual' && i % 2 === 1);
       const colorHex = pal.colors[(i + 1) % 3];
@@ -2848,14 +2892,18 @@ export class FountainEngine {
 
       if (isPeacock) {
         mesh.visible = false;
-        this.spawnPeacockFan(n, p, colorHex);
+        this.spawnPeacockFan(n, p, colorHex, turnYaw);
       } else {
         mesh.visible = true;
+        mesh.rotation.y = turnYaw;
         mat.uniforms.uTime.value = time;
         mat.uniforms.uIntensity.value = Math.min(1.05, p * strobeGain);
         mat.uniforms.uDayFactor.value = this.dayFactor;
         (mat.uniforms.uColor.value as THREE.Color).set(colorHex);
       }
+    }
+    if (fanHeadsMoved) {
+      this.fanTipMesh.instanceMatrix.needsUpdate = true;
     }
 
     // --- 3, 6 & 10. Update 36 Straight Matrix Columns + 3 Super Geysers + 32 Twin Side Circle Crown Jets ---
@@ -3130,6 +3178,10 @@ export class FountainEngine {
           n.targetPitch = 0.52;
         } else if (this.swingMode === 'fan') {
           n.targetYaw = (frac - 0.5) * 1.05 + Math.sin(subT * 1.5 * this.chaseSpeed) * 0.24;
+          n.targetPitch = 0.44;
+        } else if (this.swingMode === 'unison') {
+          // Synchronized parallel left/right sweep matching jstvLLA7_30 @ 1:35 & 2:20
+          n.targetYaw = Math.sin(subT * 0.85 * this.chaseSpeed) * 0.78;
           n.targetPitch = 0.44;
         } else {
           n.targetYaw = Math.sin(subT * 2.1 * this.chaseSpeed + i * 0.55) * 0.65;
