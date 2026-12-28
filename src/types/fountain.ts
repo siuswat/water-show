@@ -48,7 +48,7 @@ export type CameraPreset = 'stage' | 'nozzle' | 'balcony' | 'atrium' | 'auto';
 export type ProjectionTheme = 'hakata' | 'cyber' | 'aurora' | 'fireworks' | 'off';
 
 export type FanStyle = 'sheet' | 'peacock' | 'dual';
-export type FanTurnMode = 'fixed' | 'spin' | 'sweep' | 'stagger' | 'manual';
+export type FanTurnMode = 'fixed' | 'spin' | 'sweep' | 'stagger' | 'waltz' | 'manual';
 export type TurningFanMode = 'spin' | 'mirror' | 'twist' | 'sweep' | 'slow';
 export type PunchPattern = 'volley' | 'center-pair' | 'sweep-lr' | 'alternate' | 'step';
 export type SwingMode = 'whip' | 'cross' | 'fan' | 'wave' | 'unison' | 'manual';

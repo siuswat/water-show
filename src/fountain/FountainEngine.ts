@@ -913,8 +913,8 @@ export class FountainEngine {
 
   private buildFanSheetMeshes(): void {
     // Custom flared V-fan triangle geometry (apex at bottom y=0, 60-deg spread to top y=1)
-    const segsX = 16;
-    const segsY = 10;
+    const segsX = 24;
+    const segsY = 18;
     const geo = new THREE.BufferGeometry();
     const pos: number[] = [];
     const uvs: number[] = [];
@@ -965,15 +965,22 @@ export class FountainEngine {
           uIntensity: { value: 0 },
           uDayFactor: { value: 0 },
           uPhase: { value: i * 0.57 },
+          uTwist: { value: 0 },
           uRefractMap: { value: null as THREE.Texture | null },
           uHasRefract: { value: 0.0 },
         },
         vertexShader: /* glsl */ `
+          uniform float uTwist;
           varying vec2 vUv;
           varying vec4 vClipPos;
           void main() {
             vUv = uv;
-            vClipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec3 p = position;
+            float twistAng = -uTwist * pow(uv.y, 1.35);
+            float ct = cos(twistAng);
+            float st = sin(twistAng);
+            p.xz = vec2(p.x * ct - p.z * st, p.x * st + p.z * ct);
+            vClipPos = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
             gl_Position = vClipPos;
           }
         `,
@@ -1023,6 +1030,7 @@ export class FountainEngine {
 
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(n.pos.x, 0.04, n.pos.z);
+      mesh.rotation.order = 'ZXY';
       mesh.rotation.y = n.yaw;
       mesh.visible = false;
       this.group.add(mesh);
@@ -2231,17 +2239,56 @@ export class FountainEngine {
     return this.turningFanMode;
   }
 
-  private evalFanTurnYaw(index: number, time: number): number {
-    if (this.fanTurnMode === 'fixed') return 0;
-    if (this.fanTurnMode === 'manual') return this.manualAim * (Math.PI * 0.75);
+  private evalFanMotion(
+    index: number,
+    time: number
+  ): { yaw: number; tiltX: number; tiltZ: number; twist: number } {
+    if (this.fanTurnMode === 'fixed') {
+      return { yaw: 0, tiltX: 0, tiltZ: 0, twist: 0 };
+    }
+    if (this.fanTurnMode === 'manual') {
+      return { yaw: this.manualAim * (Math.PI * 0.75), tiltX: 0, tiltZ: 0, twist: 0 };
+    }
     if (this.fanTurnMode === 'sweep') {
-      return Math.sin(time * 0.62 * this.chaseSpeed) * (Math.PI * 0.52);
+      const omega = 0.62 * this.chaseSpeed;
+      const yaw = Math.sin(time * omega) * (Math.PI * 0.52);
+      const yawVel = Math.cos(time * omega) * omega * (Math.PI * 0.52);
+      return {
+        yaw,
+        tiltX: 0,
+        tiltZ: 0,
+        twist: THREE.MathUtils.clamp(yawVel * 0.35, -0.85, 0.85),
+      };
     }
     if (this.fanTurnMode === 'spin') {
-      return time * 0.58 * this.chaseSpeed;
+      const omega = 0.58 * this.chaseSpeed;
+      return {
+        yaw: time * omega,
+        tiltX: 0,
+        tiltZ: 0,
+        twist: THREE.MathUtils.clamp(omega * 0.45, -0.85, 0.85),
+      };
+    }
+    if (this.fanTurnMode === 'waltz') {
+      // Matches TQfGml2Garw @ 1:11–1:32 ("Time to Say Goodbye"):
+      // ~8.6s continuous unison cycle with 44° diagonal lean and rapid helical V-cone twists
+      const w = ((Math.PI * 2) / 8.6) * this.chaseSpeed;
+      const ph = time * w + index * 0.06;
+      const yaw = ph * 0.5 + 0.52 * Math.sin(ph) + 0.28 * Math.sin(2 * ph);
+      const dYawDt = w * (0.5 + 0.52 * Math.cos(ph) + 0.56 * Math.cos(2 * ph));
+      const tiltZ = 0.76 * Math.sin(ph - 0.55);
+      const tiltX = 0.14 * Math.cos(ph * 2.0);
+      const twist = THREE.MathUtils.clamp((dYawDt / Math.max(0.25, w)) * 0.95, -1.65, 1.65);
+      return { yaw, tiltX, tiltZ, twist };
     }
     // 'stagger': matches jstvLLA7_30 @ 1:05–1:18 where adjacent fans rotate around Y slightly out of phase
-    return time * 0.52 * this.chaseSpeed + index * 0.28;
+    const omega = 0.52 * this.chaseSpeed;
+    return {
+      yaw: time * omega + index * 0.28,
+      tiltX: 0,
+      tiltZ: 0,
+      twist: THREE.MathUtils.clamp(omega * 0.42, -0.85, 0.85),
+    };
   }
 
   setPunchPattern(pattern: PunchPattern): void {
@@ -2729,30 +2776,53 @@ export class FountainEngine {
     this.pCanRipple[i] = canRipple ? 1 : 0;
   }
 
-  private spawnPeacockFan(nozzle: NozzleNode, pressure: number, colorHex: string, yaw = 0): void {
+  private spawnPeacockFan(
+    nozzle: NozzleNode,
+    pressure: number,
+    colorHex: string,
+    yaw = 0,
+    tiltX = 0,
+    tiltZ = 0
+  ): void {
     this.tempColor.set(colorHex);
     if (this.dayFactor > 0.35) {
       this.tempColor2.set('#eef9ff');
       this.tempColor.lerp(this.tempColor2, 0.55);
     }
 
-    // 13 discrete parabolic finger jets splayed across fan plane, rotated around Y by nozzle yaw
+    // 13 discrete parabolic finger jets splayed across fan plane, rotated by ZXY gimbal (Rz * Rx * Ry)
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
+    const cosX = Math.cos(tiltX);
+    const sinX = Math.sin(tiltX);
+    const cosZ = Math.cos(tiltZ);
+    const sinZ = Math.sin(tiltZ);
+    const rotateZXY = (lx: number, ly: number, lz: number): [number, number, number] => {
+      // Ry
+      const yx = lx * cosY + lz * sinY;
+      const yy = ly;
+      const yz = -lx * sinY + lz * cosY;
+      // Rx
+      const xx = yx;
+      const xy = yy * cosX - yz * sinX;
+      const xz = yy * sinX + yz * cosX;
+      // Rz
+      return [xx * cosZ - xy * sinZ, xx * sinZ + xy * cosZ, xz];
+    };
     const fingers = 13;
     const speed = (4.2 + pressure * 8.0) * Math.min(1.2, this.masterPressure);
     for (let f = 0; f < fingers; f++) {
       const ang = ((f / (fingers - 1)) - 0.5) * 1.55;
       const localVx = Math.sin(ang) * speed * 0.72;
-      const vy = Math.cos(ang * 0.75) * speed;
+      const localVy = Math.cos(ang * 0.75) * speed;
       const localVz = -0.7 + (Math.random() - 0.5) * 0.2;
-      const vx = localVx * cosY + localVz * sinY;
-      const vz = -localVx * sinY + localVz * cosY;
+      const [vx, vy, vz] = rotateZXY(localVx, localVy, localVz);
       const localOx = Math.sin(ang) * 0.08;
+      const [ox, oy, oz] = rotateZXY(localOx, 0, 0);
       this.spawnParticle(
-        nozzle.pos.x + localOx * cosY,
-        0.1,
-        nozzle.pos.z - localOx * sinY,
+        nozzle.pos.x + ox,
+        0.1 + oy,
+        nozzle.pos.z + oz,
         vx,
         vy,
         vz,
@@ -2960,19 +3030,21 @@ export class FountainEngine {
       }
     }
 
-    // --- 2. Update 12 Front Fan Nozzles (Y-Axis Rotating V-Fan Sheets & Peacock Fingers) ---
+    // --- 2. Update 12 Front Fan Nozzles (Y-Axis Rotating & Gimbal-Tilting V-Fan Sheets & Peacock Fingers) ---
     const fanBaseP = this.currentPressure[1] * this.masterPressure;
     let fanHeadsMoved = false;
+    this.dummy.rotation.order = 'ZXY';
     for (let i = 0; i < this.fanNozzles.length; i++) {
       const n = this.fanNozzles[i];
       const p = Math.max(fanBaseP, n.burstTimer > 0 ? 0.95 : 0);
       const mesh = this.fanSheetMeshes[i];
       const mat = this.fanSheetMats[i];
-      const turnYaw = n.yaw + this.evalFanTurnYaw(i, time);
+      const motion = this.evalFanMotion(i, time);
+      const turnYaw = n.yaw + motion.yaw;
 
-      // Rotate physical nozzle head hardware around Y axis
+      // Rotate physical nozzle head hardware with ZXY gimbal
       this.dummy.position.set(n.pos.x, 0.08, n.pos.z);
-      this.dummy.rotation.set(n.pitch, turnYaw, 0);
+      this.dummy.rotation.set(n.pitch + motion.tiltX, turnYaw, motion.tiltZ);
       this.dummy.scale.set(1, 1, 1);
       this.dummy.updateMatrix();
       this.fanTipMesh.setMatrixAt(i, this.dummy.matrix);
@@ -2988,16 +3060,18 @@ export class FountainEngine {
 
       if (isPeacock) {
         mesh.visible = false;
-        this.spawnPeacockFan(n, p, colorHex, turnYaw);
+        this.spawnPeacockFan(n, p, colorHex, turnYaw, motion.tiltX, motion.tiltZ);
       } else {
         mesh.visible = true;
-        mesh.rotation.y = turnYaw;
+        mesh.rotation.set(motion.tiltX, turnYaw, motion.tiltZ);
         mat.uniforms.uTime.value = time;
         mat.uniforms.uIntensity.value = Math.min(1.05, p * strobeGain);
         mat.uniforms.uDayFactor.value = this.dayFactor;
+        mat.uniforms.uTwist.value = motion.twist;
         (mat.uniforms.uColor.value as THREE.Color).set(colorHex);
       }
     }
+    this.dummy.rotation.order = 'XYZ';
     if (fanHeadsMoved) {
       this.fanTipMesh.instanceMatrix.needsUpdate = true;
     }
