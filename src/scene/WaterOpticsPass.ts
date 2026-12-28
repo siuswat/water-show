@@ -35,6 +35,7 @@ export class WaterOpticsPass {
   private readonly clipVec = new THREE.Vector4();
   private readonly qVec = new THREE.Vector4();
   private readonly projMat = new THREE.Matrix4();
+  private initialized = false;
 
   constructor(size = 512) {
     const rtOpts: THREE.RenderTargetOptions = {
@@ -65,6 +66,13 @@ export class WaterOpticsPass {
     hideForReflect: readonly THREE.Object3D[],
     hideForRefract: readonly THREE.Object3D[]
   ): void {
+    // Let frame 1 execute composer.render() first so shadow maps & IBL initialize cleanly
+    if (!this.initialized) {
+      this.initialized = true;
+      renderer.shadowMap.needsUpdate = true;
+      return;
+    }
+
     const prevTarget = renderer.getRenderTarget();
     const prevShadowAuto = renderer.shadowMap.autoUpdate;
     const prevXr = renderer.xr.enabled;

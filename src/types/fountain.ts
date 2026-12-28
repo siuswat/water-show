@@ -746,7 +746,7 @@ export const VENUES: readonly VenueSpec[] = [
       'Command all 144 Dancing Water nozzles — Punch Shooters, V-Fan & Peacock Nozzles, Wiggle Fans, twin side Circle Crowns, Straight Matrix, Swing Whips, Bouquet Rings, Super Geyser, Water Screen, and 35m Side Long Arches — synced to Real YouTube Song Audio.',
     defaultShowId: 'new-genesis',
     defaultPalette: 'hakata',
-    defaultTimeOfDay: 'night',
+    defaultTimeOfDay: 'day',
     hasPanorama: true,
   },
   {
@@ -761,7 +761,7 @@ export const VENUES: readonly VenueSpec[] = [
       'Command Sha Tin Sky Garden’s dense 287-emitter dry-deck array — central 180° Silver Dome Water Fan, 3 saturated two-tone Calyx Vortex Cones, 5 Air Spires, 7 feathery High Shooters, 256-jet liquid curtains (160-jet 2D Matrix, 48-jet Rear Curtain, 48-jet Twin Wings) over linear RGB floor LED troughs, and Plaza Fog & Center Plume.',
     defaultShowId: 'shatin-christmas',
     defaultPalette: 'christmas',
-    defaultTimeOfDay: 'night',
+    defaultTimeOfDay: 'day',
     hasPanorama: false,
   },
   {

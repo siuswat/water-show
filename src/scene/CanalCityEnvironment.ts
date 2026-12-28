@@ -85,9 +85,9 @@ export class CanalCityEnvironment {
   private audienceDispose: (() => void) | null = null;
   private readonly tempColor = new THREE.Color();
 
-  private timeOfDay: TimeOfDay = 'night';
-  private dayFactor = 0; // 0 night, 0.5 dusk, 1 day
-  private targetDayFactor = 0;
+  private timeOfDay: TimeOfDay = 'day';
+  private dayFactor = 1; // 0 night, 0.5 dusk, 1 day
+  private targetDayFactor = 1;
 
   // Sky color palettes for night, dusk, day
   private readonly skyColors = {
@@ -156,7 +156,7 @@ export class CanalCityEnvironment {
       enhanceSceneMaterialsAndShadows(this.ogimachiScene.group, maxAniso);
     }
 
-    this.setTimeOfDay('night', true);
+    this.setTimeOfDay('day', true);
   }
 
   private buildSkyAndLighting(): void {

@@ -340,11 +340,17 @@ export class FountainEngine {
       }
     }
 
-    // 4. Swing Whips (12) — Concave curving row behind Fan nozzles cleanly between twin side circles
+    // 4. Swing Whips (12) — Two concentric curved rows matching Sing Sing Sing (eUsX0KVKc3c @ 0:14–0:28):
+    //    8 foreground nozzles along front curve + 4 taller central rear nozzles behind them
     for (let i = 0; i < 12; i++) {
-      const frac = i / 11;
-      const x = THREE.MathUtils.lerp(-9.8, 9.8, frac);
-      const curveZ = 1.75 + Math.pow((frac - 0.5) * 2, 2) * 0.85;
+      const isRearRow = i >= 8;
+      const frac = isRearRow ? (i - 8) / 3 : i / 7;
+      const x = isRearRow
+        ? THREE.MathUtils.lerp(-5.6, 5.6, frac)
+        : THREE.MathUtils.lerp(-9.4, 9.4, frac);
+      const curveZ = isRearRow
+        ? -1.75 + Math.pow((frac - 0.5) * 2, 2) * 0.65
+        : 1.95 + Math.pow((frac - 0.5) * 2, 2) * 0.85;
       const node: NozzleNode = {
         id: id++,
         bank: 'swing',
@@ -353,9 +359,9 @@ export class FountainEngine {
         bankCount: 12,
         pos: new THREE.Vector3(x, -0.02, curveZ),
         yaw: 0,
-        pitch: 0.35,
+        pitch: isRearRow ? 0.38 : 0.45,
         targetYaw: 0,
-        targetPitch: 0.35,
+        targetPitch: isRearRow ? 0.38 : 0.45,
         burstTimer: 0,
       };
       this.nozzles.push(node);
@@ -3156,8 +3162,9 @@ export class FountainEngine {
 
     for (let i = 0; i < this.swingNozzles.length; i++) {
       const n = this.swingNozzles[i];
-      const frac = i / 11;
-      const side = i < 6 ? -1 : 1;
+      const isRearRow = i >= 8;
+      const rowFrac = isRearRow ? (i - 8) / 3 : i / 7;
+      const side = rowFrac < 0.5 ? -1 : 1;
       const p = Math.max(swingP, n.burstTimer > 0 ? 0.95 : 0);
       const trail = this.swingTrails[i];
       const ribbonMesh = this.swingRibbonMeshes[i];
@@ -3168,28 +3175,29 @@ export class FountainEngine {
         const subT = time - (stepsToRun - 1 - st) * SWING_STEP;
         if (this.swingMode === 'manual') {
           n.targetYaw = this.manualAim * 0.9;
-          n.targetPitch = 0.42;
+          n.targetPitch = isRearRow ? 0.38 : 0.44;
         } else if (this.swingMode === 'whip') {
-          // Graceful continuous sinusoidal S-curves weaving across the canal
-          n.targetYaw = Math.sin(subT * 2.65 * this.chaseSpeed + i * 0.48) * 0.58;
-          n.targetPitch = 0.42 + Math.cos(subT * 1.45 * this.chaseSpeed + i * 0.3) * 0.12;
+          // Rapid sinusoidal S-curve whip matching real-world Sing Sing Sing speed (eUsX0KVKc3c @ 0:14–0:28)
+          n.targetYaw = Math.sin(subT * 7.2 * this.chaseSpeed + i * 0.55) * 0.76;
+          n.targetPitch = (isRearRow ? 0.38 : 0.48) + Math.cos(subT * 3.8 * this.chaseSpeed + i * 0.4) * 0.14;
         } else if (this.swingMode === 'cross') {
-          n.targetYaw = -side * (0.68 + Math.sin(subT * 1.35 * this.chaseSpeed + (frac - 0.5) * 2) * 0.16);
-          n.targetPitch = 0.52;
+          n.targetYaw = -side * (0.62 + Math.sin(subT * 4.4 * this.chaseSpeed + (rowFrac - 0.5) * 2.4) * 0.32);
+          n.targetPitch = isRearRow ? 0.42 : 0.52;
         } else if (this.swingMode === 'fan') {
-          n.targetYaw = (frac - 0.5) * 1.05 + Math.sin(subT * 1.5 * this.chaseSpeed) * 0.24;
-          n.targetPitch = 0.44;
+          n.targetYaw = (rowFrac - 0.5) * 1.15 + Math.sin(subT * 4.8 * this.chaseSpeed) * 0.36;
+          n.targetPitch = isRearRow ? 0.38 : 0.46;
         } else if (this.swingMode === 'unison') {
-          // Synchronized parallel left/right sweep matching jstvLLA7_30 @ 1:35 & 2:20
-          n.targetYaw = Math.sin(subT * 0.85 * this.chaseSpeed) * 0.78;
-          n.targetPitch = 0.44;
+          // Fast synchronized parallel sweep across both rows matching eUsX0KVKc3c @ 0:22–0:28 & jstvLLA7_30 @ 2:20
+          n.targetYaw = Math.sin(subT * 3.2 * this.chaseSpeed + (isRearRow ? 0.15 : 0)) * 0.86;
+          n.targetPitch = isRearRow ? 0.36 : 0.48;
         } else {
-          n.targetYaw = Math.sin(subT * 2.1 * this.chaseSpeed + i * 0.55) * 0.65;
-          n.targetPitch = 0.45;
+          n.targetYaw = Math.sin(subT * 5.8 * this.chaseSpeed + rowFrac * 4.2 + (isRearRow ? 1.1 : 0)) * 0.78;
+          n.targetPitch = isRearRow ? 0.38 : 0.48;
         }
 
-        n.yaw = THREE.MathUtils.lerp(n.yaw, n.targetYaw, Math.min(1, SWING_STEP * 14));
-        n.pitch = THREE.MathUtils.lerp(n.pitch, n.targetPitch, Math.min(1, SWING_STEP * 14));
+        // Fast servo slew so rapid pivots carve crisp crooked whip tails
+        n.yaw = THREE.MathUtils.lerp(n.yaw, n.targetYaw, Math.min(1, SWING_STEP * 34));
+        n.pitch = THREE.MathUtils.lerp(n.pitch, n.targetPitch, Math.min(1, SWING_STEP * 34));
 
         // Advance existing trail nodes smoothly under gravity
         for (let s = SWING_TRAIL_LEN - 1; s >= 1; s--) {
@@ -3204,9 +3212,9 @@ export class FountainEngine {
           cur.life = prev.life;
         }
 
-        // Emit fresh node at nozzle barrel tip
+        // Emit fresh node at nozzle barrel tip with two-tier height contrast (rear surges to 2F!)
         if (p > 0.05) {
-          const speed = 13.5 + p * 6.5;
+          const speed = isRearRow ? 16.0 + p * 7.6 : 11.4 + p * 5.2;
           const sinP = Math.sin(n.pitch);
           const cosP = Math.cos(n.pitch);
           const dirX = Math.sin(n.yaw) * sinP * 1.15;
@@ -3247,7 +3255,15 @@ export class FountainEngine {
         ribbonMesh.visible = anyAlive;
         ribbonMat.uniforms.uOpacity.value = Math.min(0.88, p * 0.86 * strobeGain);
         ribbonMat.uniforms.uDayFactor.value = this.dayFactor;
-        (ribbonMat.uniforms.uColor.value as THREE.Color).set(pal.colors[(i + 2) % 3]);
+        // Two-tone row color split matching Sing Sing Sing (eUsX0KVKc3c @ 0:24–0:26)
+        if (isRearRow) {
+          this.tempColor.set(pal.colors[2]);
+          this.tempColor2.set('#eef8ff');
+          this.tempColor.lerp(this.tempColor2, 0.35);
+          (ribbonMat.uniforms.uColor.value as THREE.Color).copy(this.tempColor);
+        } else {
+          (ribbonMat.uniforms.uColor.value as THREE.Color).set(pal.colors[1]);
+        }
       } else {
         ribbonMesh.visible = false;
       }

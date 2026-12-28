@@ -92,7 +92,7 @@ function main(): void {
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(width, height),
-    0.19, // strength
+    0.1, // strength (day default)
     0.36, // radius
     0.89 // threshold
   );
