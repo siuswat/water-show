@@ -6,6 +6,7 @@ import { getShowsByVenue, SHOWS } from '../game/shows';
 import { CanalCityEnvironment } from '../scene/CanalCityEnvironment';
 import {
   ArchMode,
+  BankId,
   CameraPreset,
   ChaseMode,
   CircleMode,
@@ -50,6 +51,11 @@ export class ConsoleUI {
   private padElements: HTMLButtonElement[] = [];
   private padMeterFills: HTMLDivElement[] = [];
   private padBankIndices: number[] = [];
+  private padOptionBarEl!: HTMLElement;
+  private openOptionBank: BankId | null = null;
+  private padOptionChips = new Map<BankId, HTMLButtonElement>();
+  private deckLatchBtn: HTMLButtonElement | null = null;
+  private isLatchMode = false;
   private climaxPad!: HTMLButtonElement;
   private climaxMeterFill!: HTMLDivElement;
 
@@ -188,6 +194,7 @@ export class ConsoleUI {
     this.cueCtx = this.cueCanvas.getContext('2d')!;
 
     this.controlDeckEl = document.getElementById('control-deck')!;
+    this.padOptionBarEl = document.getElementById('pad-option-bar')!;
     this.deckToggleBtn = document.getElementById('deck-toggle-btn') as HTMLButtonElement;
     this.mixerDrawerEl = document.getElementById('mixer-drawer')!;
     this.drawerToggleBtn = document.getElementById('drawer-toggle-btn') as HTMLButtonElement;
@@ -307,10 +314,17 @@ export class ConsoleUI {
     this.padElements = [];
     this.padMeterFills = [];
     this.padBankIndices = [];
+    this.padOptionChips.clear();
+    this.openOptionBank = null;
+    this.padOptionBarEl.hidden = true;
+    this.padOptionBarEl.innerHTML = '';
 
     const compactCanalNames = ['Punch', 'Fans', 'Matrix', 'Swing', 'Ring', 'Geyser', 'Turn Fans', 'Arches', 'Wiggle', 'Circle'];
     for (let i = 0; i < venueBanks.length; i++) {
       const spec = venueBanks[i];
+      const slot = document.createElement('div');
+      slot.className = 'pad-slot';
+
       const pad = document.createElement('button');
       pad.type = 'button';
       pad.className = 'fountain-pad';
@@ -344,8 +358,31 @@ export class ConsoleUI {
       pad.addEventListener('pointerup', release);
       pad.addEventListener('pointercancel', release);
 
-      padsRow.appendChild(pad);
+      slot.appendChild(pad);
+
+      const optionGroups = this.getBankOptionGroups(this.selectedVenue, spec.id);
+      if (optionGroups.length > 0) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'pad-opt-chip';
+        chip.style.setProperty('--pad-color', spec.defaultColor);
+        chip.setAttribute('aria-expanded', 'false');
+        chip.setAttribute('aria-controls', 'pad-option-bar');
+        chip.title = `Choose ${spec.name} mode`;
+        chip.addEventListener('click', () => {
+          this.openOptionBank = this.openOptionBank === spec.id ? null : spec.id;
+          this.renderPadOptionBar();
+          this.refreshPadOptionUI();
+        });
+        this.padOptionChips.set(spec.id, chip);
+        slot.appendChild(chip);
+      }
+
+      padsRow.appendChild(slot);
     }
+
+    const climaxSlot = document.createElement('div');
+    climaxSlot.className = 'pad-slot';
 
     this.climaxPad = document.createElement('button');
     this.climaxPad.type = 'button';
@@ -371,7 +408,21 @@ export class ConsoleUI {
       this.nudgeYouTubePlayIfWaiting();
       this.triggerClimaxUI();
     });
-    padsRow.appendChild(this.climaxPad);
+    climaxSlot.appendChild(this.climaxPad);
+
+    const latchChip = document.createElement('button');
+    latchChip.type = 'button';
+    latchChip.className = 'pad-opt-chip pad-latch-chip';
+    latchChip.style.setProperty('--pad-color', '#f3be57');
+    latchChip.title = 'Toggle Hold (momentary) vs Latch (stays on until tapped again)';
+    latchChip.addEventListener('click', () => {
+      this.setLatchMode(!this.isLatchMode);
+    });
+    this.deckLatchBtn = latchChip;
+    climaxSlot.appendChild(latchChip);
+
+    padsRow.appendChild(climaxSlot);
+    this.refreshPadOptionUI();
 
     // Rebuild Guide Modal Hardware Specifications & Shortcuts
     const specsWrap = document.getElementById('guide-specs')!;
@@ -731,12 +782,7 @@ export class ConsoleUI {
     // Trigger Hold/Latch pills
     document.querySelectorAll<HTMLButtonElement>('[data-trigger]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const latch = btn.dataset.trigger === 'latch';
-        this.director.setTriggerLatchMode(latch);
-        document.querySelectorAll<HTMLButtonElement>('[data-trigger]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        this.announce(latch ? 'Latch toggle mode enabled' : 'Hold momentary mode enabled');
+        this.setLatchMode(btn.dataset.trigger === 'latch');
       });
     });
 
@@ -1474,58 +1520,579 @@ export class ConsoleUI {
     });
   }
 
+  private getBankOptionGroups(
+    venue: VenueId,
+    bankId: BankId
+  ): Array<{
+    title: string;
+    kind: 'fan' | 'fanTurn' | 'turnFan' | 'punch' | 'arch' | 'swing' | 'chase' | 'wiggle' | 'circle';
+    items: Array<{ value: string; label: string; shortLabel?: string }>;
+  }> {
+    if (venue === 'canal-city') {
+      switch (bankId) {
+        case 'punch':
+          return [
+            {
+              title: 'Pattern',
+              kind: 'punch',
+              items: [
+                { value: 'volley', label: 'Volley' },
+                { value: 'center-pair', label: 'Center Pair', shortLabel: 'Center' },
+                { value: 'sweep-lr', label: 'Sweep' },
+                { value: 'alternate', label: 'Alternate', shortLabel: 'Alt' },
+                { value: 'step', label: 'Step' },
+              ],
+            },
+          ];
+        case 'fan':
+          return [
+            {
+              title: 'Turn & Tilt',
+              kind: 'fanTurn',
+              items: [
+                { value: 'fixed', label: 'Fixed' },
+                { value: 'spin', label: 'Spin 360°', shortLabel: 'Spin' },
+                { value: 'sweep', label: 'Sweep' },
+                { value: 'stagger', label: 'Stagger Turn', shortLabel: 'Stagger' },
+                { value: 'waltz', label: 'Tilt Waltz', shortLabel: 'Waltz' },
+                { value: 'manual', label: 'Manual' },
+              ],
+            },
+            {
+              title: 'Style',
+              kind: 'fan',
+              items: [
+                { value: 'sheet', label: 'V-Sheet' },
+                { value: 'peacock', label: 'Peacock' },
+                { value: 'dual', label: 'Dual Fan', shortLabel: 'Dual' },
+              ],
+            },
+          ];
+        case 'matrix':
+          return [
+            {
+              title: 'Chase',
+              kind: 'chase',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'ltr', label: 'L → R' },
+                { value: 'rtl', label: 'R → L' },
+                { value: 'center-out', label: 'Center' },
+                { value: 'flanks', label: 'Flanks' },
+                { value: 'all', label: 'Sync' },
+                { value: 'alternate', label: 'Stagger' },
+              ],
+            },
+          ];
+        case 'swing':
+          return [
+            {
+              title: 'Swing',
+              kind: 'swing',
+              items: [
+                { value: 'whip', label: 'S-Whip' },
+                { value: 'cross', label: 'Cross' },
+                { value: 'fan', label: 'Fan' },
+                { value: 'wave', label: 'Wave' },
+                { value: 'unison', label: 'Unison' },
+                { value: 'manual', label: 'Manual' },
+              ],
+            },
+          ];
+        case 'screen':
+          return [
+            {
+              title: 'Spin Mode',
+              kind: 'turnFan',
+              items: [
+                { value: 'spin', label: 'Spin' },
+                { value: 'mirror', label: 'Mirror' },
+                { value: 'twist', label: 'Fast Twist', shortLabel: 'Twist' },
+                { value: 'sweep', label: 'Sweep' },
+                { value: 'slow', label: 'Slow' },
+              ],
+            },
+          ];
+        case 'arch':
+          return [
+            {
+              title: 'Arch',
+              kind: 'arch',
+              items: [
+                { value: 'bridge', label: 'Crossing Bridge', shortLabel: 'Bridge' },
+                { value: 'sweep', label: 'Arch Sweep', shortLabel: 'Sweep' },
+                { value: 'left', label: 'Left Solo', shortLabel: 'Left' },
+                { value: 'right', label: 'Right Solo', shortLabel: 'Right' },
+                { value: 'alternate', label: 'Arch Alt', shortLabel: 'Alt' },
+              ],
+            },
+          ];
+        case 'wiggle':
+          return [
+            {
+              title: 'Wiggle',
+              kind: 'wiggle',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'mirror', label: 'Mirror' },
+                { value: 'twist', label: 'Twist' },
+              ],
+            },
+          ];
+        case 'circle':
+          return [
+            {
+              title: 'Circle',
+              kind: 'circle',
+              items: [
+                { value: 'crown', label: 'Crown' },
+                { value: 'spin', label: 'Spin' },
+                { value: 'spiral', label: 'Spiral' },
+                { value: 'bloom', label: 'Bloom' },
+              ],
+            },
+          ];
+        default:
+          return [];
+      }
+    }
+
+    if (venue === 'shatin-ntp') {
+      switch (bankId) {
+        case 'punch':
+          return [
+            {
+              title: 'Pattern',
+              kind: 'punch',
+              items: [
+                { value: 'volley', label: 'Volley' },
+                { value: 'center-pair', label: 'Center 3' },
+                { value: 'sweep-lr', label: 'Sweep' },
+                { value: 'alternate', label: 'Alternate', shortLabel: 'Alt' },
+                { value: 'step', label: 'Step' },
+              ],
+            },
+          ];
+        case 'matrix':
+          return [
+            {
+              title: 'Matrix',
+              kind: 'chase',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'ltr', label: 'L → R' },
+                { value: 'rtl', label: 'R → L' },
+                { value: 'center-out', label: 'Center' },
+                { value: 'all', label: 'Sync' },
+                { value: 'alternate', label: 'Checker' },
+              ],
+            },
+          ];
+        case 'circle':
+          return [
+            {
+              title: 'Curtain',
+              kind: 'circle',
+              items: [
+                { value: 'crown', label: 'Wall' },
+                { value: 'spin', label: 'Wave' },
+                { value: 'spiral', label: 'Ripple' },
+                { value: 'bloom', label: 'Arch' },
+              ],
+            },
+          ];
+        case 'fan':
+          return [
+            {
+              title: 'Wings',
+              kind: 'fan',
+              items: [
+                { value: 'dual', label: 'Both Wings', shortLabel: 'Both' },
+                { value: 'peacock', label: 'Rainbow Wave', shortLabel: 'Rainbow' },
+                { value: 'sheet', label: 'Alternate', shortLabel: 'Alt' },
+              ],
+            },
+          ];
+        case 'wiggle':
+          return [
+            {
+              title: 'Fog & Plume',
+              kind: 'wiggle',
+              items: [
+                { value: 'wave', label: 'Mist + Plume', shortLabel: 'Both' },
+                { value: 'mirror', label: 'Mist Only', shortLabel: 'Mist' },
+                { value: 'twist', label: 'Plume Only', shortLabel: 'Plume' },
+              ],
+            },
+          ];
+        default:
+          return [];
+      }
+    }
+
+    if (venue === 'tung-chung') {
+      switch (bankId) {
+        case 'punch':
+          return [
+            {
+              title: 'Density',
+              kind: 'punch',
+              items: [
+                { value: 'volley', label: 'Normal' },
+                { value: 'center-pair', label: 'Sparse' },
+                { value: 'sweep-lr', label: 'Sweep' },
+                { value: 'alternate', label: 'Alternate', shortLabel: 'Alt' },
+                { value: 'step', label: '4–8 Pops', shortLabel: 'Pops' },
+              ],
+            },
+          ];
+        case 'matrix':
+          return [
+            {
+              title: 'Grid',
+              kind: 'chase',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'ltr', label: 'L → R' },
+                { value: 'rtl', label: 'R → L' },
+                { value: 'center-out', label: 'Center' },
+                { value: 'all', label: 'Dense' },
+                { value: 'alternate', label: 'Checker' },
+              ],
+            },
+          ];
+        case 'circle':
+          return [
+            {
+              title: 'Flank',
+              kind: 'circle',
+              items: [
+                { value: 'crown', label: 'Random' },
+                { value: 'spin', label: 'Sweep' },
+                { value: 'spiral', label: 'Skip' },
+                { value: 'bloom', label: 'Center' },
+              ],
+            },
+          ];
+        case 'fan':
+          return [
+            {
+              title: 'Cross',
+              kind: 'fan',
+              items: [
+                { value: 'dual', label: 'X-Cross' },
+                { value: 'peacock', label: 'Scatter' },
+                { value: 'sheet', label: 'Alternate', shortLabel: 'Alt' },
+              ],
+            },
+          ];
+        default:
+          return [];
+      }
+    }
+
+    if (venue === 'tat-tung') {
+      if (bankId === 'matrix') {
+        return [
+          {
+            title: 'Front Pool',
+            kind: 'chase',
+            items: [
+              { value: 'all', label: 'Steady' },
+              { value: 'wave', label: 'Ripple Wave', shortLabel: 'Wave' },
+              { value: 'ltr', label: 'L → R' },
+              { value: 'center-out', label: 'Center' },
+            ],
+          },
+        ];
+      }
+      return [];
+    }
+
+    if (venue === 'ogimachi') {
+      switch (bankId) {
+        case 'matrix':
+          return [
+            {
+              title: 'Pop-up Jets',
+              kind: 'chase',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'ltr', label: 'L → R' },
+                { value: 'rtl', label: 'R → L' },
+                { value: 'center-out', label: 'Center' },
+                { value: 'alternate', label: 'Alternate', shortLabel: 'Alt' },
+                { value: 'all', label: 'All' },
+              ],
+            },
+          ];
+        case 'wiggle':
+          return [
+            {
+              title: 'Mist Mode',
+              kind: 'wiggle',
+              items: [
+                { value: 'wave', label: 'Wave' },
+                { value: 'mirror', label: 'Mirror' },
+                { value: 'twist', label: 'Pulse' },
+              ],
+            },
+          ];
+        default:
+          return [];
+      }
+    }
+
+    return [];
+  }
+
+  private getCurrentOptionValue(
+    kind: 'fan' | 'fanTurn' | 'turnFan' | 'punch' | 'arch' | 'swing' | 'chase' | 'wiggle' | 'circle'
+  ): string {
+    switch (kind) {
+      case 'fan':
+        return this.fountain.getFanStyle();
+      case 'fanTurn':
+        return this.fountain.getFanTurnMode();
+      case 'turnFan':
+        return this.fountain.getTurningFanMode();
+      case 'punch':
+        return this.fountain.getPunchPattern();
+      case 'arch':
+        return this.fountain.getArchMode();
+      case 'swing':
+        return this.fountain.getSwingMode();
+      case 'chase':
+        return this.fountain.getChaseMode();
+      case 'wiggle':
+        return this.fountain.getWiggleMode();
+      case 'circle':
+        return this.fountain.getCircleMode();
+    }
+  }
+
+  private applyOptionValue(
+    kind: 'fan' | 'fanTurn' | 'turnFan' | 'punch' | 'arch' | 'swing' | 'chase' | 'wiggle' | 'circle',
+    value: string,
+    label: string
+  ): void {
+    switch (kind) {
+      case 'fan':
+        this.director.setFanStyle(value as FanStyle);
+        this.syncFanButtons(value as FanStyle);
+        this.announce(`Fan nozzles switched to ${label}`);
+        break;
+      case 'fanTurn':
+        this.director.setFanTurnMode(value as FanTurnMode);
+        this.syncFanTurnButtons(value as FanTurnMode);
+        this.announce(`Fan turn mode set to ${label}`);
+        break;
+      case 'turnFan':
+        this.director.setTurningFanMode(value as TurningFanMode);
+        this.syncTurningFanButtons(value as TurningFanMode);
+        this.announce(`3 Turning Fans set to ${label}`);
+        break;
+      case 'punch':
+        this.director.setPunchPattern(value as PunchPattern);
+        this.syncPunchButtons(value as PunchPattern);
+        this.announce(`Punch shooter pattern set to ${label}`);
+        break;
+      case 'arch':
+        this.director.setArchMode(value as ArchMode);
+        this.syncArchButtons(value as ArchMode);
+        this.announce(`Side Long Arches set to ${label}`);
+        break;
+      case 'swing':
+        this.director.setSwingMode(value as SwingMode);
+        this.syncSwingButtons(value as SwingMode);
+        this.announce(`Swing whips set to ${label}`);
+        break;
+      case 'chase':
+        this.director.setChaseMode(value as ChaseMode);
+        this.syncChaseButtons(value as ChaseMode);
+        this.announce(`Chase mode set to ${label}`);
+        break;
+      case 'wiggle':
+        this.director.setWiggleMode(value as WiggleMode);
+        this.syncWiggleButtons(value as WiggleMode);
+        this.announce(`Wiggle Fans set to ${label}`);
+        break;
+      case 'circle':
+        this.director.setCircleMode(value as CircleMode);
+        this.syncCircleButtons(value as CircleMode);
+        this.announce(`Circle Crown set to ${label}`);
+        break;
+    }
+  }
+
+  private setLatchMode(latch: boolean): void {
+    this.isLatchMode = latch;
+    this.director.setTriggerLatchMode(latch);
+    document.querySelectorAll<HTMLButtonElement>('[data-trigger]').forEach((b) => {
+      b.setAttribute('aria-pressed', String((b.dataset.trigger === 'latch') === latch));
+    });
+    this.refreshPadOptionUI();
+    this.announce(latch ? 'Latch toggle mode enabled' : 'Hold momentary mode enabled');
+  }
+
+  private renderPadOptionBar(): void {
+    if (!this.openOptionBank) {
+      this.padOptionBarEl.hidden = true;
+      this.padOptionBarEl.innerHTML = '';
+      return;
+    }
+    const spec = getVenueBanks(this.selectedVenue).find((b) => b.id === this.openOptionBank);
+    const groups = this.getBankOptionGroups(this.selectedVenue, this.openOptionBank);
+    if (!spec || groups.length === 0) {
+      this.openOptionBank = null;
+      this.padOptionBarEl.hidden = true;
+      this.padOptionBarEl.innerHTML = '';
+      return;
+    }
+
+    this.padOptionBarEl.style.setProperty('--pad-color', spec.defaultColor);
+    this.padOptionBarEl.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'pad-opt-head';
+    head.innerHTML = `<span class="pad-key" style="--pad-color:${spec.defaultColor}">${spec.key}</span><span>${spec.name}</span>`;
+    this.padOptionBarEl.appendChild(head);
+
+    for (const group of groups) {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'pad-opt-group';
+      if (groups.length > 1) {
+        const lbl = document.createElement('span');
+        lbl.className = 'pad-opt-group-label';
+        lbl.textContent = group.title;
+        groupEl.appendChild(lbl);
+      }
+      const currentVal = this.getCurrentOptionValue(group.kind);
+      for (const item of group.items) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'pad-opt-pill';
+        pill.dataset.optKind = group.kind;
+        pill.dataset.optVal = item.value;
+        pill.textContent = item.label;
+        pill.setAttribute('aria-pressed', String(currentVal === item.value));
+        pill.addEventListener('click', () => {
+          this.applyOptionValue(group.kind, item.value, item.label);
+        });
+        groupEl.appendChild(pill);
+      }
+      this.padOptionBarEl.appendChild(groupEl);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'pad-opt-close';
+    closeBtn.setAttribute('aria-label', 'Close nozzle options');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => {
+      this.openOptionBank = null;
+      this.renderPadOptionBar();
+      this.refreshPadOptionUI();
+    });
+    this.padOptionBarEl.appendChild(closeBtn);
+
+    this.padOptionBarEl.hidden = false;
+  }
+
+  private refreshPadOptionUI(): void {
+    this.padOptionChips.forEach((chip, bankId) => {
+      const groups = this.getBankOptionGroups(this.selectedVenue, bankId);
+      if (groups.length === 0) return;
+      const primary = groups[0];
+      const curVal = this.getCurrentOptionValue(primary.kind);
+      const matched = primary.items.find((it) => it.value === curVal) ?? primary.items[0];
+      chip.textContent = `${matched.shortLabel ?? matched.label} ▾`;
+      chip.setAttribute('aria-expanded', String(this.openOptionBank === bankId));
+    });
+
+    if (this.deckLatchBtn) {
+      this.deckLatchBtn.textContent = this.isLatchMode ? 'Latch: ON' : 'Hold';
+      this.deckLatchBtn.setAttribute('aria-pressed', String(this.isLatchMode));
+    }
+
+    if (!this.padOptionBarEl.hidden) {
+      this.padOptionBarEl.querySelectorAll<HTMLButtonElement>('.pad-opt-pill').forEach((pill) => {
+        const kind = pill.dataset.optKind as
+          | 'fan'
+          | 'fanTurn'
+          | 'turnFan'
+          | 'punch'
+          | 'arch'
+          | 'swing'
+          | 'chase'
+          | 'wiggle'
+          | 'circle';
+        pill.setAttribute('aria-pressed', String(this.getCurrentOptionValue(kind) === pill.dataset.optVal));
+      });
+    }
+  }
+
   private syncFanButtons(style: FanStyle): void {
     document.querySelectorAll<HTMLButtonElement>('[data-fan]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.fan === style));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncFanTurnButtons(mode: FanTurnMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-fan-turn]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.fanTurn === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncTurningFanButtons(mode: TurningFanMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-turn-fan]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.turnFan === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncPunchButtons(pattern: PunchPattern): void {
     document.querySelectorAll<HTMLButtonElement>('[data-punch]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.punch === pattern));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncArchButtons(mode: ArchMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-arch]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.arch === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncWiggleButtons(mode: WiggleMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-wiggle]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.wiggle === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncCircleButtons(mode: CircleMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-circle]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.circle === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncSwingButtons(mode: SwingMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-swing]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.swing === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncChaseButtons(mode: ChaseMode): void {
     document.querySelectorAll<HTMLButtonElement>('[data-chase]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.chase === mode));
     });
+    this.refreshPadOptionUI();
   }
 
   private syncPanoramaButtons(theme: ProjectionTheme): void {
