@@ -344,7 +344,7 @@ select:focus-visible {
   flex-direction: column;
   gap: 4px;
   align-items: stretch;
-  width: min(1248px, 100%);
+  width: 100%;
   margin-inline: auto;
 }
 
@@ -588,26 +588,26 @@ kbd {
 
 .pads-row {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr)) 1.18fr;
-  gap: 4px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .pads-row.pads-8 {
-  grid-template-columns: repeat(8, minmax(0, 1fr)) 1.18fr;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
 .pads-row.pads-6 {
-  grid-template-columns: repeat(6, minmax(0, 1fr)) 1.18fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .pads-row.pads-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) 1.18fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .pad-slot {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -616,14 +616,14 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-block-size: 24px;
-  padding: 2px 5px;
-  border-radius: 6px;
+  min-block-size: 30px;
+  padding: 3px 6px;
+  border-radius: 7px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 0.67rem;
+  font-size: 0.74rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -747,9 +747,9 @@ kbd {
   justify-content: space-between;
   align-items: stretch;
   text-align: left;
-  padding: 4px 5px;
-  min-block-size: 38px;
-  border-radius: 8px;
+  padding: 8px 8px;
+  min-block-size: 54px;
+  border-radius: 10px;
   background: rgba(14, 21, 34, 0.72);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
@@ -770,17 +770,17 @@ kbd {
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .pad-key {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--pad-color, var(--aqua));
   background: rgba(0, 0, 0, 0.42);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
   flex-shrink: 0;
 }
 
@@ -792,8 +792,8 @@ kbd {
 
 .pad-name {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.73rem;
+  font-weight: 700;
+  font-size: 0.9rem;
   line-height: 1.1;
   margin-top: 0;
   white-space: nowrap;
@@ -802,11 +802,11 @@ kbd {
 }
 
 .pad-meter-track {
-  height: 3px;
+  height: 4px;
   width: 100%;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
-  margin-top: 4px;
+  margin-top: 6px;
   overflow: hidden;
 }
 
@@ -1348,15 +1348,27 @@ dialog h2 {
   .drawer-grid {
     grid-template-columns: 1fr 1fr;
   }
-  .pads-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
   .deck-hint {
     display: none;
   }
   .music-dock {
     top: 112px;
     max-height: calc(100dvh - 260px);
+  }
+}
+
+@media (max-width: 960px) {
+  .pads-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .pads-row.pads-8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pads-row.pads-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pads-row.pads-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1377,8 +1389,8 @@ dialog h2 {
   }
   .fountain-pad,
   .climax-pad {
-    min-block-size: 42px;
-    padding: 4px 6px;
+    min-block-size: 48px;
+    padding: 6px 6px;
   }
   .music-dock,
   .music-dock.compact {
@@ -1395,9 +1407,12 @@ dialog h2 {
   .mode-btn {
     min-block-size: 40px;
   }
+  .fountain-pad {
+    min-block-size: 60px;
+  }
   .pad-opt-chip {
-    min-block-size: 30px;
-    font-size: 0.72rem;
+    min-block-size: 34px;
+    font-size: 0.78rem;
   }
   input,
   select,

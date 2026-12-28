@@ -56,8 +56,8 @@ export class ConsoleUI {
   private padOptionChips = new Map<BankId, HTMLButtonElement>();
   private deckLatchBtn: HTMLButtonElement | null = null;
   private isLatchMode = false;
-  private climaxPad!: HTMLButtonElement;
-  private climaxMeterFill!: HTMLDivElement;
+  private climaxPad: HTMLButtonElement | null = null;
+  private climaxMeterFill: HTMLDivElement | null = null;
 
   private liveStatusEl!: HTMLElement;
   private showHudEl!: HTMLElement;
@@ -196,6 +196,7 @@ export class ConsoleUI {
     this.controlDeckEl = document.getElementById('control-deck')!;
     this.padOptionBarEl = document.getElementById('pad-option-bar')!;
     this.deckToggleBtn = document.getElementById('deck-toggle-btn') as HTMLButtonElement;
+    this.deckLatchBtn = document.getElementById('deck-latch-btn') as HTMLButtonElement | null;
     this.mixerDrawerEl = document.getElementById('mixer-drawer')!;
     this.drawerToggleBtn = document.getElementById('drawer-toggle-btn') as HTMLButtonElement;
     this.muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
@@ -293,7 +294,6 @@ export class ConsoleUI {
 
   private rebuildControlDeckAndGuide(): void {
     const venueBanks = getVenueBanks(this.selectedVenue);
-    const totalCount = getVenueTotalNozzles(this.selectedVenue);
     const isShatin = this.selectedVenue === 'shatin-ntp';
     const isTungChung = this.selectedVenue === 'tung-chung';
     const isTatTung = this.selectedVenue === 'tat-tung';
@@ -381,47 +381,8 @@ export class ConsoleUI {
       padsRow.appendChild(slot);
     }
 
-    const climaxSlot = document.createElement('div');
-    climaxSlot.className = 'pad-slot';
-
-    this.climaxPad = document.createElement('button');
-    this.climaxPad.type = 'button';
-    this.climaxPad.className = 'climax-pad';
-    this.climaxPad.title = isShatin
-      ? `Grand Climax Surge (All ${totalCount} emitters: 5 Air Spires + 7 Shooters + 180° Fan, Spacebar)`
-      : isTungChung
-      ? `Random Full-Power Surge across all ${totalCount} identical square-corner nozzles (Spacebar)`
-      : isTatTung
-      ? `Full Garden Flow (All ${totalCount} nozzles: 6 Front Jets + Alcove Goblet + 3 Side Pool + 1 Center Boost, Spacebar)`
-      : `Climax Surge (All ${totalCount} nozzles: 25m Punch + 35m Arches, Spacebar)`;
-    this.climaxPad.setAttribute('aria-label', 'Climax Surge (Spacebar)');
-    this.climaxPad.innerHTML = `
-      <div class="pad-top">
-        <span class="pad-key">SPACE</span>
-        <span class="pad-name">Surge</span>
-      </div>
-      <div class="pad-meter-track"><div class="pad-meter-fill"></div></div>
-    `;
-    this.climaxMeterFill = this.climaxPad.querySelector('.pad-meter-fill') as HTMLDivElement;
-    this.climaxPad.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      this.nudgeYouTubePlayIfWaiting();
-      this.triggerClimaxUI();
-    });
-    climaxSlot.appendChild(this.climaxPad);
-
-    const latchChip = document.createElement('button');
-    latchChip.type = 'button';
-    latchChip.className = 'pad-opt-chip pad-latch-chip';
-    latchChip.style.setProperty('--pad-color', '#f3be57');
-    latchChip.title = 'Toggle Hold (momentary) vs Latch (stays on until tapped again)';
-    latchChip.addEventListener('click', () => {
-      this.setLatchMode(!this.isLatchMode);
-    });
-    this.deckLatchBtn = latchChip;
-    climaxSlot.appendChild(latchChip);
-
-    padsRow.appendChild(climaxSlot);
+    this.climaxPad = null;
+    this.climaxMeterFill = null;
     this.refreshPadOptionUI();
 
     // Rebuild Guide Modal Hardware Specifications & Shortcuts
@@ -777,6 +738,11 @@ export class ConsoleUI {
       this.yt.setVolume(vol);
       document.getElementById('out-volume')!.textContent = `${val}%`;
       this.sliderVolume.setAttribute('aria-valuetext', `${val} percent`);
+    });
+
+    // Top toolbar 1-tap Hold / Latch toggle
+    this.deckLatchBtn?.addEventListener('click', () => {
+      this.setLatchMode(!this.isLatchMode);
     });
 
     // Trigger Hold/Latch pills
@@ -2230,9 +2196,11 @@ export class ConsoleUI {
       fill.style.width = `${Math.round(p * 100)}%`;
     }
 
-    const climaxActive = this.climaxFlashTimer > 0;
-    this.climaxPad.classList.toggle('active', climaxActive);
-    this.climaxMeterFill.style.width = climaxActive ? '100%' : `${Math.round(this.fountain.getTotalFlow() * 75)}%`;
+    if (this.climaxPad && this.climaxMeterFill) {
+      const climaxActive = this.climaxFlashTimer > 0;
+      this.climaxPad.classList.toggle('active', climaxActive);
+      this.climaxMeterFill.style.width = climaxActive ? '100%' : `${Math.round(this.fountain.getTotalFlow() * 75)}%`;
+    }
 
     // Update Recorder & Replay button state
     if (!hud.isReplaying && this.playRecBtn.getAttribute('aria-pressed') === 'true') {
