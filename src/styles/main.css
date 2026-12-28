@@ -36,6 +36,26 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button,
+.pad-opt-chip,
+.pad-opt-pill,
+.tb-btn,
+.pill-btn {
+  touch-action: manipulation;
 }
 
 [hidden] {
@@ -735,6 +755,7 @@ kbd {
   color: var(--text-primary);
   cursor: pointer;
   user-select: none;
+  touch-action: none;
   overflow: hidden;
 }
 
@@ -1377,6 +1398,11 @@ dialog h2 {
   .pad-opt-chip {
     min-block-size: 30px;
     font-size: 0.72rem;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 

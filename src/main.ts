@@ -59,8 +59,38 @@ const CAMERA_PRESETS_BY_VENUE: Record<
 
 const PRESET_ORDER: CameraPreset[] = ['stage', 'nozzle', 'balcony', 'atrium', 'auto'];
 
+function preventSafariZoom(canvas: HTMLCanvasElement): void {
+  const block = (e: Event) => {
+    e.preventDefault();
+  };
+  document.addEventListener('gesturestart', block, { passive: false });
+  document.addEventListener('gesturechange', block, { passive: false });
+  document.addEventListener('gestureend', block, { passive: false });
+
+  document.addEventListener(
+    'touchmove',
+    (e: TouchEvent) => {
+      if (e.touches.length > 1 && e.target !== canvas) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  window.addEventListener(
+    'wheel',
+    (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+}
+
 function main(): void {
   const canvas = document.getElementById('scene-canvas') as HTMLCanvasElement;
+  preventSafariZoom(canvas);
   const width = window.innerWidth;
   const height = window.innerHeight;
 

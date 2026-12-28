@@ -292,7 +292,7 @@ export class FountainEngine {
       this.punchNozzles.push(node);
     }
 
-    // 2. Fan Nozzles (12) — Front Sun Plaza concave curving row cleanly clear of twin side circles
+    // 2. Fan Nozzles (15) — 12 front Sun Plaza concave curving row + 3 rear-center back row
     for (let i = 0; i < 12; i++) {
       const frac = i / 11;
       const x = THREE.MathUtils.lerp(-11.4, 11.4, frac);
@@ -302,9 +302,32 @@ export class FountainEngine {
         bank: 'fan',
         bankIndex: 1,
         localIndex: i,
-        bankCount: 12,
+        bankCount: 15,
         pos: new THREE.Vector3(x, -0.02, curveZ),
         yaw: (frac - 0.5) * 0.22,
+        pitch: 0.12,
+        targetYaw: 0,
+        targetPitch: 0.12,
+        burstTimer: 0,
+      };
+      this.nozzles.push(node);
+      this.fanNozzles.push(node);
+    }
+    const rearFanConfigs: Array<[number, number, number]> = [
+      [-3.8, -4.55, -0.08],
+      [0.0, -4.85, 0],
+      [3.8, -4.55, 0.08],
+    ];
+    for (let r = 0; r < rearFanConfigs.length; r++) {
+      const [rx, rz, ryaw] = rearFanConfigs[r];
+      const node: NozzleNode = {
+        id: id++,
+        bank: 'fan',
+        bankIndex: 1,
+        localIndex: 12 + r,
+        bankCount: 15,
+        pos: new THREE.Vector3(rx, -0.02, rz),
+        yaw: ryaw,
         pitch: 0.12,
         targetYaw: 0,
         targetPitch: 0.12,
@@ -706,7 +729,7 @@ export class FountainEngine {
       roughness: 0.4,
       metalness: 0.8,
     });
-    this.fanTipMesh = new THREE.InstancedMesh(fanHeadGeo, fanHeadMat, 12);
+    this.fanTipMesh = new THREE.InstancedMesh(fanHeadGeo, fanHeadMat, this.fanNozzles.length);
     this.fanTipMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < this.fanNozzles.length; i++) {
       const n = this.fanNozzles[i];

@@ -106,12 +106,12 @@ export const FOUNTAIN_BANKS: readonly FountainBankSpec[] = [
     name: 'Fan Nozzles',
     jpName: 'ファンノズル',
     shortName: 'Fan Nozzles',
-    count: 12,
+    count: 15,
     key: '2',
     defaultColor: '#38d4e8',
     maxHeightMeters: 5,
     description:
-      '12 front Sun Plaza nozzles producing crisp 60° flat V-fan water sheets and 9-finger splayed peacock fans with dedicated RGB uplights.',
+      '15 fan nozzles (12 front Sun Plaza curving row + 3 rear-center back row) producing crisp 60° flat V-fan water sheets and splayed peacock fans with dedicated RGB uplights.',
   },
   {
     id: 'matrix',
@@ -219,7 +219,7 @@ export const FOUNTAIN_BANKS: readonly FountainBankSpec[] = [
   },
 ] as const;
 
-export const TOTAL_NOZZLES = FOUNTAIN_BANKS.reduce((sum, b) => sum + b.count, 0); // 133
+export const TOTAL_NOZZLES = FOUNTAIN_BANKS.reduce((sum, b) => sum + b.count, 0); // 136
 
 /**
  * Dedicated 8-bank dry-deck nozzle array for Sha Tin New Town Plaza (7/F NTP Sky Garden),
@@ -740,11 +740,11 @@ export const VENUES: readonly VenueSpec[] = [
     name: 'Canal City Hakata',
     shortName: 'Canal City',
     location: 'Fukuoka, Japan',
-    subtitle: 'Sun Plaza Stage · 133 Nozzles',
+    subtitle: 'Sun Plaza Stage · 136 Nozzles',
     eyebrow: 'FUKUOKA · SUN PLAZA STAGE',
     badge: '5 Shows · Aqua Panorama',
     description:
-      'Command all 133 Dancing Water nozzles — Punch Shooters, V-Fan & Peacock Nozzles, Wiggle Fans, twin side Circle Crowns, Straight Matrix, 2-row Swing Whips, Bouquet Rings, Super Geyser, 3 Turning Fans, and 35m Side Long Arches — synced to Real YouTube Song Audio.',
+      'Command all 136 Dancing Water nozzles — Punch Shooters, V-Fan & Peacock Nozzles, Wiggle Fans, twin side Circle Crowns, Straight Matrix, 2-row Swing Whips, Bouquet Rings, Super Geyser, 3 Turning Fans, and 35m Side Long Arches — synced to Real YouTube Song Audio.',
     defaultShowId: 'new-genesis',
     defaultPalette: 'hakata',
     defaultTimeOfDay: 'day',
