@@ -1944,6 +1944,9 @@ export class ConsoleUI {
         pill.setAttribute('aria-pressed', String(currentVal === item.value));
         pill.addEventListener('click', () => {
           this.applyOptionValue(group.kind, item.value, item.label);
+          this.openOptionBank = null;
+          this.renderPadOptionBar();
+          this.refreshPadOptionUI();
         });
         groupEl.appendChild(pill);
       }
